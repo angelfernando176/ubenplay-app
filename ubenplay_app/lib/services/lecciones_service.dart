@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progreso_repository.dart';
 import 'supabase_service.dart';
 
 /// Datos de lecciones activadas (Fase 4). Carga desde Supabase en memoria.
@@ -74,9 +74,11 @@ class LeccionesService {
 
   /// Detecta novedades vs cambios comparando con la última sincronización.
   /// Retorna: 'nuevos' si hay lecciones nuevas, 'cambios' si cambiaron de estado, o null.
+  ///
+  /// Directriz: "todo debe guardarse en BDD, nada en archivos" — el snapshot
+  /// anterior vive en `ajuste_ui` (SQLite), no en SharedPreferences.
   static Future<String?> detectarNovedades() async {
-    final prefs = await SharedPreferences.getInstance();
-    final anterior = jsonDecode(prefs.getString(_keyLecciones) ?? '{}') as Map<String, dynamic>;
+    final anterior = jsonDecode(await ProgresoRepository.getAjuste(_keyLecciones) ?? '{}') as Map<String, dynamic>;
 
     final actual = <String, int>{};
     for (final l in lecciones) {
@@ -99,7 +101,7 @@ class LeccionesService {
       }
     }
 
-    await prefs.setString(_keyLecciones, jsonEncode(actual));
+    await ProgresoRepository.setAjuste(_keyLecciones, jsonEncode(actual));
     if (hayNuevas) return 'nuevos';
     if (hayCambios) return 'cambios';
     return null;

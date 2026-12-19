@@ -96,6 +96,20 @@ class SupabaseService {
     return map;
   }
 
+  /// Fecha de actualización más reciente entre las palabras activas.
+  /// Null si no se pudo determinar (tabla vacía o sin ese dato).
+  static Future<DateTime?> maxFechaActualizacion() async {
+    final data = await Supabase.instance.client
+        .from(_table)
+        .select('fecha_actualizacion')
+        .eq('activo', true)
+        .order('fecha_actualizacion', ascending: false)
+        .limit(1);
+    if (data.isEmpty) return null;
+    final raw = data.first['fecha_actualizacion'] as String?;
+    return raw != null ? DateTime.tryParse(raw) : null;
+  }
+
   /// Verificar conexión
   static Future<bool> testConnection() async {
     try {
