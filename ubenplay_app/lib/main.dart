@@ -29,6 +29,7 @@ void main() async {
       final connected = await SupabaseService.testConnection();
       if (connected) {
         useSupabase = true;
+        SupabaseService.connected = true;
         print('[Ubenplay] ✅ Conectado a Supabase');
         // Cargar datos desde Supabase
         await LessonsData.reloadFromSupabase();

@@ -5,6 +5,11 @@ import '../models/vocabulary_noun.dart';
 class SupabaseService {
   static const _table = 'palabras';
 
+  /// true cuando `init()` + `testConnection()` confirmaron una conexión viva
+  /// a Supabase en esta sesión de la app. `main.dart` lo setea al abrir; el
+  /// resto del código lo usa para decidir si vale la pena intentar sync.
+  static bool connected = false;
+
   static Future<void> init({required String url, required String publishableKey}) async {
     await Supabase.initialize(url: url, publishableKey: publishableKey);
   }
