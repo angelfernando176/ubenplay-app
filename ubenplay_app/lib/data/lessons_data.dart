@@ -618,5 +618,14 @@ class LessonsData {
     final dbData = await SupabaseService.fetchAllGrouped();
     _nouns.clear();
     _nouns.addAll(dbData);
+    // Directriz: la app sigue sirviendo desde memoria (más rápido), pero el
+    // contenido también se persiste en SQLite (`nouns`) de forma diferencial,
+    // para que el fallback offline no dependa solo de los datos hardcoded.
+    try {
+      await DatabaseService.upsertNounsDifferential(dbData);
+    } catch (_) {
+      // Un fallo al persistir NO debe bloquear que la app muestre el contenido
+      // ya cargado en memoria.
+    }
   }
 }

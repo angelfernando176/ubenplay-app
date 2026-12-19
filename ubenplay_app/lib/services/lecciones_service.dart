@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'database_service.dart';
 import 'progreso_repository.dart';
 import 'supabase_service.dart';
 
@@ -15,9 +16,35 @@ class LeccionesService {
       tematicas = await SupabaseService.fetchTematicasDisponibles();
       lecciones = await SupabaseService.fetchLecciones();
       progreso = await SupabaseService.fetchProgresoLeccion();
+      // Directriz: la UI sigue leyendo de memoria (más rápido), pero el
+      // catálogo también se persiste en SQLite de forma diferencial (solo
+      // los id_tematica/id_leccion que aún no existen localmente).
+      await _persistirCatalogoDiferencial();
     } catch (e) {
       // ignore: avoid_print
       print('[LeccionesService] Error cargando: $e');
+    }
+  }
+
+  static Future<void> _persistirCatalogoDiferencial() async {
+    try {
+      final existingTematicas = (await DatabaseService.getTematicasLocal())
+          .map((r) => r['id_tematica'] as int).toSet();
+      final nuevasTematicas = DatabaseService.diffNewById(
+          existingTematicas, tematicas, (r) => r['id_tematica'] as int);
+      if (nuevasTematicas.isNotEmpty) {
+        await DatabaseService.upsertTematicasLocal(nuevasTematicas);
+      }
+
+      final existingLecciones = await DatabaseService.getLeccionesLocalIds();
+      final nuevasLecciones = DatabaseService.diffNewById(
+          existingLecciones, lecciones, (r) => r['id_leccion'] as int);
+      if (nuevasLecciones.isNotEmpty) {
+        await DatabaseService.upsertLeccionesLocal(nuevasLecciones);
+      }
+    } catch (_) {
+      // Un fallo al persistir NO debe bloquear que la app muestre el
+      // catálogo ya cargado en memoria.
     }
   }
 

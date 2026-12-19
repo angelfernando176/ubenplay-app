@@ -135,6 +135,58 @@ class DatabaseService {
     return imported;
   }
 
+  /// Cálculo puro del diff diferencial (directriz: "resta entre las dos
+  /// tablas, únicamente la diferencia debe sincronizarse"): de una lista de
+  /// palabras remotas, cuáles `imageCode` todavía NO existen localmente.
+  /// Sin I/O — testeable sin base de datos real.
+  static List<VocabularyNoun> diffNewNouns(Set<String> existingImageCodes, List<VocabularyNoun> remote) {
+    return remote.where((n) => !existingImageCodes.contains(n.imageCode)).toList();
+  }
+
+  /// Diff diferencial genérico por ID entero (reusado por lecciones/temáticas):
+  /// de una lista remota, cuáles filas tienen un ID que todavía NO existe
+  /// localmente. Sin I/O — testeable sin base de datos real.
+  static List<Map<String, dynamic>> diffNewById(
+    Set<int> existingIds,
+    List<Map<String, dynamic>> remote,
+    int Function(Map<String, dynamic>) idOf,
+  ) {
+    return remote.where((row) => !existingIds.contains(idOf(row))).toList();
+  }
+
+  /// Persiste en `nouns` Únicamente las palabras remotas que todavía no
+  /// existen localmente (por `image_code`). Nunca reemplaza ni borra filas
+  /// existentes — carga diferencial, no full-resync.
+  static Future<int> upsertNounsDifferential(Map<String, List<VocabularyNoun>> remoteGrouped) async {
+    final db = await database;
+    final existingRows = await db.query('nouns', columns: ['image_code']);
+    final existingCodes = existingRows.map((r) => r['image_code'] as String).toSet();
+    int inserted = 0;
+    for (final entry in remoteGrouped.entries) {
+      final nuevas = diffNewNouns(existingCodes, entry.value);
+      for (final n in nuevas) {
+        try {
+          await db.insert('nouns', {
+            'category_id': entry.key,
+            'word_id': n.wordId,
+            'spanish': n.spanish,
+            'german': n.german,
+            'article': n.article,
+            'plural': n.plural,
+            'cefr_level': n.cefrLevel.name,
+            'image': n.image,
+            'image_code': n.imageCode,
+            'example_sentence': n.exampleSentence,
+            'definition': n.definition,
+          });
+          existingCodes.add(n.imageCode);
+          inserted++;
+        } catch (_) {}
+      }
+    }
+    return inserted;
+  }
+
   static Future<void> insertBatch(List<Map<String, dynamic>> rows) async {
     final db = await database;
     for (final row in rows) {
