@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/usuario.dart';
 import '../models/user_progress.dart';
+import '../services/content_sync_service.dart';
 import '../services/evento_usuario_service.dart';
 import '../services/lecciones_service.dart';
 import '../services/progress_service.dart';
+import '../services/supabase_service.dart';
+import '../services/sync_progreso_service.dart';
 import '../services/usuario_service.dart';
 import 'home_screen.dart';
 import 'registro_screen.dart';
@@ -131,27 +134,34 @@ class _HomeAutenticadoState extends State<_HomeAutenticado> {
       ),
     );
 
-    // Fase 4: avisar novedades/cambios (lecciones ya se cargaron en _cargarInicial).
+    // Directriz: un único diálogo de novedades (contenido de palabras +
+    // catálogo de lecciones, antes eran dos chequeos separados) con el texto
+    // exacto pedido. Si el usuario dice No, no se persiste nada (S2): vuelve
+    // a preguntar en la próxima apertura mientras siga habiendo novedad.
     if (u.activo) {
       try {
-        final novedad = await LeccionesService.detectarNovedades();
-        if (!mounted || novedad == null) return;
-        final msg = novedad == 'nuevos'
-            ? 'Existen nuevos retos para ti'
-            : 'Existen cambios en tus retos';
-        await showDialog(
+        final hayNovedadLecciones = await LeccionesService.detectarNovedades() != null;
+        final hayNovedadPalabras =
+            SupabaseService.connected && await ContentSyncService.hasNewContent();
+        if (!mounted || !(hayNovedadLecciones || hayNovedadPalabras)) return;
+        final descargar = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('🎉 Novedades'),
-            content: Text(msg),
+            content: const Text('Existen nuevos desafíos para ti. ¿deseas descargarlos?'),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Aceptar'),
-              ),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sí')),
             ],
           ),
         );
+        // El contenido (palabras/lecciones) ya se descarga diferencialmente en
+        // segundo plano al abrir la app (T5/T6), sea cual sea la respuesta acá
+        // — eso es caché/velocidad, no requiere consentimiento. Aceptar acá
+        // dispara explícitamente la subida de avances pendientes (S1).
+        if (descargar == true) {
+          await SyncProgresoService.sync();
+        }
       } catch (_) {}
     }
   }
