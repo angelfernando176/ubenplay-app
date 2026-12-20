@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/usuario.dart';
+import '../services/avances_recovery_service.dart';
 import '../services/evento_usuario_service.dart';
 import '../services/usuario_service.dart';
 
@@ -41,9 +42,26 @@ class _VerificacionScreenState extends State<VerificacionScreen> {
     setState(() => _verificando = false);
 
     if (res['success'] == true) {
-      final u = widget.usuario.copyWith(estado: 1, lopdp: res['lopdp'] ?? widget.usuario.lopdp, nivelAcceso: res['nivel_acceso'] ?? widget.usuario.nivelAcceso);
+      final u = widget.usuario.copyWith(
+        idUsuario: res['id_usuario'] ?? widget.usuario.idUsuario,
+        estado: 1,
+        lopdp: res['lopdp'] ?? widget.usuario.lopdp,
+        nivelAcceso: res['nivel_acceso'] ?? widget.usuario.nivelAcceso,
+      );
+      // Hueco 2: si el backend reporta que la cuenta ya estaba activa
+      // (`ya_activo`) y este dispositivo todavía no tiene avances locales,
+      // es un dispositivo nuevo recuperando una cuenta existente -> bajar
+      // todo el progreso antes de entrar (para no mostrar Home "vacío").
+      if (res['ya_activo'] == true && u.idUsuario != null) {
+        if (await AvancesRecoveryService.shouldRecover(u.idUsuario!)) {
+          if (mounted) setState(() => _verificando = true);
+          await AvancesRecoveryService.downloadAll(u.idUsuario!);
+        }
+      }
       await UsuarioService.saveSession(u);
       EventoUsuarioService.registrar('login', idUsuario: u.idUsuario);
+      if (!mounted) return;
+      setState(() => _verificando = false);
       widget.onVerificado(u);
     } else {
       _snack(res['error']?.toString() ?? 'Código incorrecto.');

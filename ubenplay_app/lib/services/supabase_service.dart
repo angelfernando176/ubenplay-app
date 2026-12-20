@@ -148,6 +148,44 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(data);
   }
 
+  // ═══ Hueco 2: recuperar avances en un dispositivo nuevo ═══
+
+  /// Avance consolidado del usuario (tabla `progreso_usuario`). Null si el
+  /// usuario aún no tiene fila remota (nunca jugó, o recién se registró).
+  static Future<Map<String, dynamic>?> fetchProgresoUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('progreso_usuario')
+        .select()
+        .eq('id_usuario', idUsuario)
+        .limit(1);
+    final rows = List<Map<String, dynamic>>.from(data);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchLeccionPalabrasByUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('leccion_palabras')
+        .select()
+        .eq('id_usuario', idUsuario);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchEstadoLeccionByUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('estado_leccion')
+        .select()
+        .eq('id_usuario', idUsuario);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchEventosUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('eventos_usuario')
+        .select()
+        .eq('id_usuario', idUsuario);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
   /// Elementos (palabra+juego) de una lección (tabla leccion_detalle).
   static Future<List<Map<String, dynamic>>> fetchLeccionDetalle(int idLeccion) async {
     final data = await Supabase.instance.client
