@@ -160,21 +160,27 @@ def api_usuarios_verificar():
     u = Usuario.query.filter_by(correo=correo).first()
     if not u:
         return {'success': False, 'error': 'Usuario no encontrado.'}, 404
-    if u.estado == 1:
-        return {'success': True, 'ya_activo': True, 'nombre': u.nombre,
-                'nivel_acceso': u.nivel_acceso, 'lopdp': u.lopdp or 0}
+
+    # Directriz (Hueco 2 - recuperar avances en dispositivo nuevo): el código
+    # SIEMPRE se valida, incluso si el usuario ya está activo. Antes,
+    # `estado == 1` devolvía éxito sin chequear 'codigo' — hueco de seguridad:
+    # cualquiera que supiera el correo de un usuario activo podía "recuperarlo"
+    # en un dispositivo nuevo sin conocer el código real.
     if not codigo or not u.check_codigo(codigo):
         return {'success': False, 'error': 'Código incorrecto.'}, 400
 
-    u.estado = 1
-    u.nivel_acceso = max(u.nivel_acceso or 1, 2)  # mínimo "Funcional" al activar
-    db.session.commit()
-    try:
-        _supabase_update_usuario(u.id_usuario, {'estado': 1, 'nivel_acceso': u.nivel_acceso})
-    except Exception:
-        pass  # SQLite ya está activo; Supabase se sincroniza en el próximo pull
+    ya_activo = u.estado == 1
+    if not ya_activo:
+        u.estado = 1
+        u.nivel_acceso = max(u.nivel_acceso or 1, 2)  # mínimo "Funcional" al activar
+        db.session.commit()
+        try:
+            _supabase_update_usuario(u.id_usuario, {'estado': 1, 'nivel_acceso': u.nivel_acceso})
+        except Exception:
+            pass  # SQLite ya está activo; Supabase se sincroniza en el próximo pull
 
-    return {'success': True, 'nombre': u.nombre, 'apellido': u.apellido,
+    return {'success': True, 'ya_activo': ya_activo, 'id_usuario': u.id_usuario,
+            'nombre': u.nombre, 'apellido': u.apellido,
             'nivel_acceso': u.nivel_acceso, 'lopdp': u.lopdp or 0}
 
 

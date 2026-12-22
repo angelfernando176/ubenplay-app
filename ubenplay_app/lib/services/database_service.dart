@@ -10,7 +10,7 @@ class DatabaseService {
     final dbPath = await getDatabasesPath();
     _db = await openDatabase(
       join(dbPath, 'ubenplay_nouns.db'),
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''CREATE TABLE nouns (
           id INTEGER PRIMARY KEY AUTOINCREMENT, category_id TEXT NOT NULL,
@@ -135,11 +135,102 @@ class DatabaseService {
     return imported;
   }
 
+  /// Cálculo puro del diff diferencial (directriz: "resta entre las dos
+  /// tablas, únicamente la diferencia debe sincronizarse"): de una lista de
+  /// palabras remotas, cuáles `imageCode` todavía NO existen localmente.
+  /// Sin I/O — testeable sin base de datos real.
+  static List<VocabularyNoun> diffNewNouns(Set<String> existingImageCodes, List<VocabularyNoun> remote) {
+    return remote.where((n) => !existingImageCodes.contains(n.imageCode)).toList();
+  }
+
+  /// Diff diferencial genérico por ID entero (reusado por lecciones/temáticas):
+  /// de una lista remota, cuáles filas tienen un ID que todavía NO existe
+  /// localmente. Sin I/O — testeable sin base de datos real.
+  static List<Map<String, dynamic>> diffNewById(
+    Set<int> existingIds,
+    List<Map<String, dynamic>> remote,
+    int Function(Map<String, dynamic>) idOf,
+  ) {
+    return remote.where((row) => !existingIds.contains(idOf(row))).toList();
+  }
+
+  /// Persiste en `nouns` Únicamente las palabras remotas que todavía no
+  /// existen localmente (por `image_code`). Nunca reemplaza ni borra filas
+  /// existentes — carga diferencial, no full-resync.
+  static Future<int> upsertNounsDifferential(Map<String, List<VocabularyNoun>> remoteGrouped) async {
+    final db = await database;
+    final existingRows = await db.query('nouns', columns: ['image_code']);
+    final existingCodes = existingRows.map((r) => r['image_code'] as String).toSet();
+    int inserted = 0;
+    for (final entry in remoteGrouped.entries) {
+      final nuevas = diffNewNouns(existingCodes, entry.value);
+      for (final n in nuevas) {
+        try {
+          await db.insert('nouns', {
+            'category_id': entry.key,
+            'word_id': n.wordId,
+            'spanish': n.spanish,
+            'german': n.german,
+            'article': n.article,
+            'plural': n.plural,
+            'cefr_level': n.cefrLevel.name,
+            'image': n.image,
+            'image_code': n.imageCode,
+            'example_sentence': n.exampleSentence,
+            'definition': n.definition,
+          });
+          existingCodes.add(n.imageCode);
+          inserted++;
+        } catch (_) {}
+      }
+    }
+    return inserted;
+  }
+
   static Future<void> insertBatch(List<Map<String, dynamic>> rows) async {
     final db = await database;
     for (final row in rows) {
       try { await db.insert('palabras', row); } catch (_) {}
     }
+  }
+
+  // ═══ catálogo de lecciones/temáticas (local, espejo de Supabase) ═══
+
+  /// Upsert por PK (`id_tematica`). Usado para persistir `v_tematicas_disponibles`.
+  static Future<void> upsertTematicasLocal(List<Map<String, dynamic>> rows) async {
+    final db = await database;
+    for (final row in rows) {
+      try {
+        await db.insert('tematicas_local', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      } catch (_) {}
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getTematicasLocal() async {
+    final db = await database;
+    return db.query('tematicas_local');
+  }
+
+  /// Upsert por PK (`id_leccion`). Usado para persistir `v_lecciones`.
+  static Future<void> upsertLeccionesLocal(List<Map<String, dynamic>> rows) async {
+    final db = await database;
+    for (final row in rows) {
+      try {
+        await db.insert('lecciones_local', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      } catch (_) {}
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getLeccionesLocal() async {
+    final db = await database;
+    return db.query('lecciones_local');
+  }
+
+  /// Solo los `id_leccion` locales (para el diff diferencial de T6).
+  static Future<Set<int>> getLeccionesLocalIds() async {
+    final db = await database;
+    final rows = await db.query('lecciones_local', columns: ['id_leccion']);
+    return rows.map((r) => r['id_leccion'] as int).toSet();
   }
 
   static Future<void> deleteByCategory(String categoryId) async {
@@ -232,5 +323,28 @@ class DatabaseService {
       valor      TEXT,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )''');
+
+    // Directriz (2026-12-19): espejo local del catálogo de lecciones/temáticas
+    // (hoy solo vivía en memoria vía LeccionesService). Aprobado explícitamente
+    // por el usuario antes de crear estas tablas (odd/tasks/detectar-contenido-nuevo.md).
+    await db.execute('''CREATE TABLE IF NOT EXISTS tematicas_local (
+      id_tematica          INTEGER PRIMARY KEY,
+      nombre_tematica      TEXT,
+      lecciones_disponibles INTEGER
+    )''');
+
+    await db.execute('''CREATE TABLE IF NOT EXISTS lecciones_local (
+      id_leccion          INTEGER PRIMARY KEY,
+      id_tematica         INTEGER,
+      nombre_tematica     TEXT,
+      id_categoria        INTEGER,
+      fecha_inicio        TEXT,
+      cantidad_palabras   INTEGER,
+      porcentaje_aciertos INTEGER,
+      tipo_leccion        INTEGER,
+      id_suscripcion      TEXT,
+      id_nivel            INTEGER
+    )''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_lecciones_local_tematica ON lecciones_local(id_tematica)');
   }
 }

@@ -244,6 +244,116 @@ class ProgresoRepository {
     });
   }
 
+  // ═══ Hueco 2: recuperar avances en un dispositivo nuevo (Supabase→SQLite) ═══
+
+  /// true si ya hay avance local para este usuario. Se usa para decidir si
+  /// corresponde una recuperación completa desde Supabase (dispositivo nuevo).
+  static Future<bool> tieneAvanceLocal(int idUsuario) async {
+    final db = await _db;
+    final rows = await db.query('progreso_usuario', where: 'id_usuario = ?', whereArgs: [idUsuario], limit: 1);
+    return rows.isNotEmpty;
+  }
+
+  /// Upsert de `progreso_usuario` que viene DE Supabase: ya está sincronizado,
+  /// no hay que volver a subirlo.
+  static Future<void> upsertProgresoUsuarioSincronizado(Map<String, dynamic> remote) async {
+    final db = await _db;
+    await db.insert('progreso_usuario', {
+      'id_usuario': remote['id_usuario'],
+      'total_xp': remote['total_xp'] ?? 0,
+      'total_correct': remote['total_correct'] ?? 0,
+      'total_attempts': remote['total_attempts'] ?? 0,
+      'lessons_completed': remote['lessons_completed'] ?? 0,
+      'current_streak': remote['current_streak'] ?? 0,
+      'longest_streak': remote['longest_streak'] ?? 0,
+      'last_practice_date': remote['last_practice_date'],
+      'sincronizado': 1,
+      'fecha_sync': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Inserta filas de `leccion_palabras` descargadas de Supabase, evitando
+  /// duplicados por clave natural (id_leccion+id_palabra+id_usuario+id_juego).
+  /// Ya vienen sincronizadas (vienen DE Supabase).
+  static Future<void> insertLeccionPalabrasSincronizadas(List<Map<String, dynamic>> remoteRows) async {
+    final db = await _db;
+    for (final r in remoteRows) {
+      final existing = await db.query('leccion_palabras',
+          where: 'id_leccion = ? AND id_palabra = ? AND id_usuario = ? AND id_juego = ?',
+          whereArgs: [r['id_leccion'], r['id_palabra'], r['id_usuario'], r['id_juego']],
+          limit: 1);
+      if (existing.isNotEmpty) continue;
+      try {
+        await db.insert('leccion_palabras', {
+          'id_leccion': r['id_leccion'],
+          'id_palabra': r['id_palabra'],
+          'id_detalle': r['id_detalle'],
+          'id_juego': r['id_juego'],
+          'veces_revisada': r['veces_revisada'] ?? 0,
+          'aprendida': (r['aprendida'] == true) ? 1 : 0,
+          'respuesta': r['respuesta'],
+          'id_usuario': r['id_usuario'],
+          'estado': r['estado'] ?? 1,
+          'id_datos_batch': r['id_datos_batch'],
+          'sincronizado': 1,
+          'fecha_sync': DateTime.now().toIso8601String(),
+        });
+      } catch (_) {}
+    }
+  }
+
+  /// Inserta/actualiza `estado_leccion` descargado. Clave natural real:
+  /// (id_leccion, id_usuario) — UNA sola fila de resume por lección×usuario
+  /// (ver `guardarEstadoLeccion`, mismo invariante). `id_leccion_palabra` se
+  /// deja null: es solo un hint de resume (no crítico), y remapear el autoincrement
+  /// local remoto no aporta valor real para la recuperación inicial.
+  static Future<void> upsertEstadoLeccionSincronizado(Map<String, dynamic> r) async {
+    final db = await _db;
+    final idLeccion = r['id_leccion'];
+    final idUsuario = r['id_usuario'];
+    final existing = await db.query('estado_leccion',
+        where: 'id_leccion = ? AND id_usuario = ?', whereArgs: [idLeccion, idUsuario], limit: 1);
+    final data = {
+      'id_leccion': idLeccion,
+      'id_usuario': idUsuario,
+      'id_leccion_palabra': null,
+      'id_juego': r['id_juego'],
+      'sequence_hash': r['sequence_hash'],
+      'sincronizado': 1,
+      'fecha_sync': DateTime.now().toIso8601String(),
+    };
+    try {
+      if (existing.isEmpty) {
+        await db.insert('estado_leccion', data);
+      } else {
+        await db.update('estado_leccion', data, where: 'id_leccion = ? AND id_usuario = ?', whereArgs: [idLeccion, idUsuario]);
+      }
+    } catch (_) {}
+  }
+
+  /// Inserta eventos descargados, evitando duplicados por clave natural
+  /// (id_usuario+tipo_evento+fecha_hora).
+  static Future<void> insertEventosUsuarioSincronizados(List<Map<String, dynamic>> remoteRows) async {
+    final db = await _db;
+    for (final r in remoteRows) {
+      final existing = await db.query('eventos_usuario',
+          where: 'id_usuario = ? AND tipo_evento = ? AND fecha_hora = ?',
+          whereArgs: [r['id_usuario'], r['tipo_evento'], r['fecha_hora']],
+          limit: 1);
+      if (existing.isNotEmpty) continue;
+      try {
+        await db.insert('eventos_usuario', {
+          'id_usuario': r['id_usuario'],
+          'tipo_evento': r['tipo_evento'],
+          'fecha_hora': r['fecha_hora'],
+          'dispositivo': r['dispositivo'],
+          'sincronizado': 1,
+          'fecha_sync': DateTime.now().toIso8601String(),
+        });
+      } catch (_) {}
+    }
+  }
+
   // ═══ ajuste_ui (local) ═══
 
   static Future<void> setAjuste(String clave, String valor) async {

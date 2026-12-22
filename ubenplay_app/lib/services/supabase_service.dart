@@ -5,6 +5,11 @@ import '../models/vocabulary_noun.dart';
 class SupabaseService {
   static const _table = 'palabras';
 
+  /// true cuando `init()` + `testConnection()` confirmaron una conexión viva
+  /// a Supabase en esta sesión de la app. `main.dart` lo setea al abrir; el
+  /// resto del código lo usa para decidir si vale la pena intentar sync.
+  static bool connected = false;
+
   static Future<void> init({required String url, required String publishableKey}) async {
     await Supabase.initialize(url: url, publishableKey: publishableKey);
   }
@@ -91,6 +96,20 @@ class SupabaseService {
     return map;
   }
 
+  /// Fecha de actualización más reciente entre las palabras activas.
+  /// Null si no se pudo determinar (tabla vacía o sin ese dato).
+  static Future<DateTime?> maxFechaActualizacion() async {
+    final data = await Supabase.instance.client
+        .from(_table)
+        .select('fecha_actualizacion')
+        .eq('activo', true)
+        .order('fecha_actualizacion', ascending: false)
+        .limit(1);
+    if (data.isEmpty) return null;
+    final raw = data.first['fecha_actualizacion'] as String?;
+    return raw != null ? DateTime.tryParse(raw) : null;
+  }
+
   /// Verificar conexión
   static Future<bool> testConnection() async {
     try {
@@ -126,6 +145,44 @@ class SupabaseService {
     final data = await Supabase.instance.client
         .from('v_progreso_leccion')
         .select();
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  // ═══ Hueco 2: recuperar avances en un dispositivo nuevo ═══
+
+  /// Avance consolidado del usuario (tabla `progreso_usuario`). Null si el
+  /// usuario aún no tiene fila remota (nunca jugó, o recién se registró).
+  static Future<Map<String, dynamic>?> fetchProgresoUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('progreso_usuario')
+        .select()
+        .eq('id_usuario', idUsuario)
+        .limit(1);
+    final rows = List<Map<String, dynamic>>.from(data);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchLeccionPalabrasByUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('leccion_palabras')
+        .select()
+        .eq('id_usuario', idUsuario);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchEstadoLeccionByUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('estado_leccion')
+        .select()
+        .eq('id_usuario', idUsuario);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchEventosUsuario(int idUsuario) async {
+    final data = await Supabase.instance.client
+        .from('eventos_usuario')
+        .select()
+        .eq('id_usuario', idUsuario);
     return List<Map<String, dynamic>>.from(data);
   }
 

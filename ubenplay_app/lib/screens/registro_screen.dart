@@ -64,11 +64,49 @@ class _RegistroScreenState extends State<RegistroScreen> {
       );
       await UsuarioService.saveSession(u);
       widget.onRegistrado(u);
+    } else if (res['_status'] == 409) {
+      // Hueco 2: el correo YA existe (dispositivo nuevo recuperando una
+      // cuenta). En vez de bloquear con el error, reusamos el flujo de
+      // código existente como prueba de identidad: reenviamos un código y
+      // forzamos `estado: 0` LOCAL para que AuthGate pida verificación en
+      // este dispositivo, sin importar el estado remoto real.
+      await _recuperarCuentaExistente();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(res['error']?.toString() ?? 'Error al registrar')),
       );
     }
+  }
+
+  Future<void> _recuperarCuentaExistente() async {
+    final correo = _correo.text.trim();
+    final info = await UsuarioService.estado(correo: correo);
+    if (!mounted) return;
+    if (info['existe'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ya existe un usuario con ese correo.')),
+      );
+      return;
+    }
+    await UsuarioService.reenviarCodigo(correo: correo);
+    if (!mounted) return;
+    final u = Usuario(
+      idUsuario: info['id_usuario'],
+      nombre: (info['nombre'] ?? '').toString(),
+      apellido: (info['apellido'] ?? '').toString(),
+      correo: correo,
+      rangoEdad: info['rango_edad'] ?? 2,
+      correoRepresentante: info['correo_representante']?.toString(),
+      lopdp: info['lopdp'] ?? 0,
+      nivelAcceso: info['nivel_acceso'] ?? 1,
+      estado: 0, // forzado: este dispositivo todavía no verificó identidad.
+    );
+    await UsuarioService.saveSession(u);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ya tenés una cuenta con ese correo. Te reenviamos un código para confirmar que sos vos.')),
+    );
+    widget.onRegistrado(u);
   }
 
   @override

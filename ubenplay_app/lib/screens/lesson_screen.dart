@@ -8,6 +8,8 @@ import '../models/vocabulary_noun.dart';
 import '../models/game_type.dart';
 import '../services/progress_service.dart';
 import '../services/progreso_repository.dart';
+import '../services/sync_progreso_service.dart';
+import '../services/supabase_service.dart';
 import '../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../games/game_result.dart';
@@ -237,6 +239,12 @@ class _LessonScreenState extends State<LessonScreen> {
           await ProgresoRepository.borrarEstadoLeccion(widget.idLeccion!, widget.idUsuario!);
         }
       } catch (_) {}
+      // Directriz: dispara la cola de sync también al terminar la lección (no
+      // solo al abrir la app), espejando la guarda de main.dart:38 (sólo si
+      // Supabase está conectado). Fire-and-forget: no bloquea la finalización.
+      if (SupabaseService.connected) {
+        SyncProgresoService.sync();
+      }
     }
     UserProgress progress;
     try {
