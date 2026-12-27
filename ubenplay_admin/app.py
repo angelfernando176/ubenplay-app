@@ -1,5 +1,6 @@
 """Ubenplay Admin - Panel web de administración"""
 import os
+import re
 from flask import Flask
 from flask_login import LoginManager
 from database import db
@@ -8,6 +9,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Base de datos: PostgreSQL (Supabase) si está configurado, sino SQLite local
 DB_URI = os.environ.get('DATABASE_URL', '')  # postgresql://postgres:...@db.xxx.supabase.co:5432/postgres
+if DB_URI:
+    # Normaliza el esquema para forzar el driver psycopg2 (instalado vía requirements.txt),
+    # sin importar si la URL llega como postgres://, postgresql:// o postgresql+psycopg://
+    DB_URI = re.sub(r'^postgres(ql)?(\+\w+)?://', 'postgresql+psycopg2://', DB_URI, count=1)
 if not DB_URI:
     DB_PATH = os.environ.get('LINGO_DB_PATH', os.path.join(BASE_DIR, 'lingo_nouns.db'))
     DB_URI = f'sqlite:///{DB_PATH}'
