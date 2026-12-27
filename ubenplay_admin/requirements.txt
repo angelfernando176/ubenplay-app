@@ -6,3 +6,4 @@ pandas>=2.2
 werkzeug>=3.0
 reportlab>=5.1
 gunicorn>=21.2
+psycopg2-binary>=2.9
