@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ubenplay: aprende alemán jugando con actividades lúdicas para estudiantes y profesores.">
+  <title>Ubenplay | Aprende alemán jugando</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="https://www.exxasoft.com/" aria-label="Ir a ExxaSoft">
+      <img src="assets/logo-elefante.svg" alt="" class="brand-mark">
+      <span class="brand-name">Ubenplay</span><span class="brand-divider"></span>
+      <span class="tagline">Aprende alemán jugando</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a class="nav-link active" href="https://www.exxasoft.com/">Inicio</a>
+      <button class="nav-link" type="button" data-panel="how">Cómo funciona</button>
+      <button class="nav-link" type="button" data-panel="activities">Actividades</button>
+    </nav>
+  </header>
+
+  <main class="app-layout">
+    <section class="hero-copy" aria-label="Presentación de Ubenplay">
+      <div class="headline-wrap"><h1>Aprende<br>alemán<br>jugando</h1><span class="sparkle" aria-hidden="true">✦</span></div>
+      <p class="hero-intro">Practica, descubre y avanza a tu ritmo con actividades interactivas.</p>
+      <ul class="benefits">
+        <li><img src="assets/icons/target.svg" alt=""><span>Aprendizaje práctico</span></li>
+        <li><img src="assets/icons/lightning.svg" alt=""><span>Retos divertidos</span></li>
+        <li><img src="assets/icons/progress.svg" alt=""><span>Progreso a tu ritmo</span></li>
+      </ul>
+    </section>
+
+    <!-- El contenido de esta zona cambia al seleccionar Cómo funciona o Actividades. -->
+    <section class="information-zone" id="informationZone" aria-live="polite" aria-label="Zona de información">
+      <div class="home-showcase panel-view" data-view="home">
+        <article class="demo-card word-demo">
+          <h2><img src="assets/icons/gamepad.svg" alt="">Unión de palabras</h2><p>Relaciona la palabra en alemán con su significado.</p>
+          <div class="match-row"><span>🔊 Haus</span><b>•</b><span>🏠 casa</span></div>
+          <div class="match-row"><span>🔊 Hund</span><b>•</b><span>🐶 perro</span></div>
+          <div class="match-row"><span>🔊 Buch</span><b>•</b><span>📘 libro</span></div>
+        </article>
+        <article class="demo-card memory-demo">
+          <h2><img src="assets/icons/grid.svg" alt="">Memoria</h2><p>Encuentra los pares de palabras.</p>
+          <div class="memory-grid"><span>🐶</span><span>🐘</span><span>🐘</span><strong>Hund ✓</strong></div>
+        </article>
+        <article class="demo-card search-demo">
+          <h2><img src="assets/icons/search.svg" alt="">Sopa de letras</h2><p>Encuentra las palabras en la cuadrícula.</p>
+          <div class="letters"><span>H</span><span>U</span><span>N</span><span>D</span><span>K</span><span>L</span><span>B</span><span>U</span><span>C</span><span>H</span><span>A</span><span>R</span><span>H</span><span>A</span><span>U</span><span>S</span><span>T</span><span>E</span></div>
+        </article>
+        <img class="elephant" src="assets/elefante-lectura.png" alt="Elefante Ubenplay aprendiendo con un libro y audífonos">
+      </div>
+
+      <div class="info-view panel-view" data-view="how" hidden>
+        <div class="panel-heading"><span class="eyebrow">Dos roles, un mismo objetivo</span><h2>¿Cómo funciona Ubenplay?</h2><p>El profesor prepara el contenido y el estudiante aprende practicándolo mediante juegos.</p></div>
+        <div class="role-grid">
+          <article class="info-card role-card">
+            <div class="role-graphic student-graphic" aria-hidden="true"><span class="graphic-phone">📱</span><span class="graphic-game">🎮</span><span class="graphic-star">★</span></div>
+            <div><span class="card-kicker">ROL 01</span><h3>Estudiante</h3><p>Descarga la aplicación desde App Store y revisa los contenidos académicos a través de los juegos. Practica, supera retos y refuerza lo aprendido a su ritmo.</p><span class="feature-tag">Aprende jugando desde la app</span></div>
+          </article>
+          <article class="info-card role-card">
+            <div class="role-graphic teacher-graphic" aria-hidden="true"><span class="graphic-board">A B C<br><small>der · die · das</small></span><span class="graphic-pencil">✏️</span><span class="graphic-book">📚</span></div>
+            <div><span class="card-kicker">ROL 02</span><h3>Profesor</h3><p>Carga y organiza el contenido académico que el estudiante debe revisar. De esta manera orienta las actividades y los temas que se deben reforzar.</p><span class="feature-tag">Gestiona contenido académico</span></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="info-view panel-view" data-view="activities" hidden>
+        <div class="panel-heading"><span class="eyebrow">Aprendizaje activo y entretenido</span><h2>Aprender jugando tiene un propósito</h2><p>Ubenplay combina desafíos breves con práctica del idioma alemán.</p></div>
+        <div class="learning-grid">
+          <article class="info-card learning-card"><div class="learning-graphic challenge-graphic" aria-hidden="true"><span>🏆</span><b>+10</b><i>★</i></div><h3>Retos</h3><p>Cada juego propone un desafío para relacionar, recordar, elegir o resolver. La dinámica lúdica motiva al estudiante a repasar y afianzar lo aprendido.</p></article>
+          <article class="info-card learning-card"><div class="learning-graphic skills-graphic" aria-hidden="true"><span>📖</span><span>✍️</span><span>🔊</span></div><h3>Destrezas</h3><p><strong>Lesen:</strong> lectura de palabras, oraciones y textos. <strong>Schreiben:</strong> composición y orden de letras y oraciones. <strong>Hören:</strong> comprensión auditiva mediante actividades y recursos de audio.</p></article>
+          <article class="info-card learning-card"><div class="learning-graphic levels-graphic" aria-hidden="true"><b>A1</b><b>A2</b><b>B1</b><b>B2</b></div><h3>Niveles</h3><p>El estudiante puede repasar contenidos organizados en cuatro niveles progresivos de alemán, desde principiante hasta intermedio.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <aside class="login-slot" aria-label="Espacio reservado para la interfaz de ingreso">
+      <div class="slot-hint"><img src="assets/icons/lock.svg" alt=""><strong>Espacio para la interfaz de ingreso</strong><span>Inserta aquí tu formulario de autenticación existente.</span></div>
+    </aside>
+
+    <section class="activities-strip" aria-label="Explora actividades">
+      <div class="activities-heading">
+        <div><h2><img src="assets/icons/gamepad.svg" alt="">Explora actividades</h2><p>Selecciona un juego para conocer cómo se juega.</p></div>
+        <div class="carousel-controls"><button class="carousel-btn" id="prevGames" type="button" aria-label="Ver juegos anteriores" disabled>←</button><button class="carousel-btn" id="nextGames" type="button" aria-label="Ver los siguientes juegos">→</button></div>
+      </div>
+      <div class="games-viewport" id="gamesViewport">
+        <div class="games-track" id="gamesTrack">
+          <button class="activity-card" data-game="0" type="button"><span class="activity-art green-art"><img src="assets/icons/link.svg" alt=""></span><span class="activity-text"><strong>Unión de palabras</strong><small>Relaciona palabras y significados.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="1" type="button"><span class="article-art"><b>der</b><b>die</b><b>das</b></span><span class="activity-text"><strong>Caza del artículo</strong><small>Elige der, die o das.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="2" type="button"><span class="activity-art blue-art"><span class="big-emoji">🔤</span></span><span class="activity-text"><strong>Traduce</strong><small>Encuentra la traducción correcta.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="3" type="button"><span class="activity-art red-art"><span class="big-emoji">🔠</span></span><span class="activity-text"><strong>Ahorcado</strong><small>Descubre la palabra letra a letra.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="4" type="button"><span class="activity-art purple-art"><img src="assets/icons/memory.svg" alt=""></span><span class="activity-text"><strong>Memoria</strong><small>Encuentra los pares equivalentes.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="5" type="button"><span class="activity-art cream-art"><img src="assets/icons/abc.svg" alt=""></span><span class="activity-text"><strong>Sopa de letras</strong><small>Busca palabras en la cuadrícula.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="6" type="button"><span class="activity-art yellow-art"><span class="big-emoji">🎡</span></span><span class="activity-text"><strong>Ruleta de palabras</strong><small>Relaciona palabras en la ruleta.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="7" type="button"><span class="activity-art green-art"><img class="game-icon-image" src="assets/puerta-verde.png" alt=""></span><span class="activity-text"><strong>Puerta Verde</strong><small>Responde y elige correctamente.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="8" type="button"><span class="activity-art blue-art"><img class="game-icon-image" src="assets/puente-cristal.png" alt=""></span><span class="activity-text"><strong>Puente de Cristal – Palabra</strong><small>Ordena letras para formar palabras.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="9" type="button"><span class="activity-art orange-art"><span class="big-emoji">🔀</span></span><span class="activity-text"><strong>Ordena filas</strong><small>Une pronombres y conjugaciones.</small></span><span class="arrow">→</span></button>
+          <button class="activity-card" data-game="10" type="button"><span class="activity-art purple-art"><img class="game-icon-image" src="assets/puente-cristal.png" alt=""></span><span class="activity-text"><strong>Puente de Cristal – Oración</strong><small>Ordena palabras para crear oraciones.</small></span><span class="arrow">→</span></button>
+        </div>
+      </div>
+      <div class="carousel-status"><span id="carouselStatus">Mostrando 1–4 de 11 actividades</span><div class="carousel-dots" id="carouselDots" aria-hidden="true"><i class="active"></i><i></i></div></div>
+    </section>
+    <footer class="site-footer">© 2026 Ubenplay. Todos los derechos reservados.</footer>
+  </main>
+
+  <dialog class="game-dialog" id="gameDialog" aria-labelledby="dialogTitle">
+    <button class="dialog-close" id="closeDialog" type="button" aria-label="Cerrar ventana">×</button>
+    <div class="dialog-art" id="dialogArt" aria-hidden="true"></div>
+    <div class="dialog-copy"><span class="card-kicker">ACTIVIDAD UBENPLAY</span><h2 id="dialogTitle"></h2><p id="dialogDescription"></p><div class="dialog-tip"><strong>¿Qué se practica?</strong><span id="dialogSkill"></span></div></div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
