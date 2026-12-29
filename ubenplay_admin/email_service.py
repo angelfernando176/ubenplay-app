@@ -175,6 +175,21 @@ def enviar_correo_codigo(usuario, codigo, token=None):
         _enviar([usuario.correo], 'Tu código de activación — HEPTASOFT', cuerpo, pdf)
 
 
+def enviar_correo_bienvenida(user):
+    """Correo de bienvenida al crear una cuenta en el panel admin (/crear-cuenta).
+
+    `user` es un models.User (no un models.Usuario): usa `name`/`correo`.
+    No lleva PDF ni token de autorizacion LOPDP (eso es solo para Usuario).
+    """
+    nombre = user.name or ''
+    cuerpo = (
+        f'<p>Hola <b>{nombre}</b>,</p>'
+        f'<p>Tu cuenta en <b>Ubenplay Admin</b> fue creada correctamente.</p>'
+        f'<p>Ya podés iniciar sesión con tu correo y la contraseña que elegiste.</p>'
+    )
+    _enviar([user.correo], 'Bienvenido a Ubenplay Admin', cuerpo)
+
+
 def enviar_correo_autorizacion(usuario, token=None):
     """Reenvío de la autorización LOPDP (sin código)."""
     if token is None:

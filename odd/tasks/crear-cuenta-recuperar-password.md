@@ -50,20 +50,20 @@ el comportamiento del flujo de auth de Eco pero adaptado a esta stack
 
 ## Tasks
 
-- [ ] T1 (S2,S6,S10) — Modelo `PasswordResetCode` (tabla
+- [x] T1 (S2,S6,S10) — Modelo `PasswordResetCode` (tabla
       `password_reset_codes`: id, user_id FK users.id, codigo_hash,
       fecha_creacion, fecha_expiracion, usado) en models.py. Columna
       `apellido` en `User` + `ensure_apellido_column()` en auth.py,
       invocada en app.py junto a `ensure_id_rol_column()`. Setup de tests
       (pytest + Flask test client, `tests/conftest.py` con app/BD
       temporales) ya que el proyecto no tiene suite previa. Route:
-      ninguna (solo modelos/migración/tests harness). Commit: _pendiente_.
-- [ ] T2 (S1,S7,S8,S9) — Ruta `GET/POST /crear-cuenta` en routes.py +
+      ninguna (solo modelos/migración/tests harness). Commit: 2f4752a.
+- [x] T2 (S1,S7,S8,S9) — Ruta `GET/POST /crear-cuenta` en routes.py +
       `templates/crear_cuenta.html` (estilo `login.html`) + helper en
       auth.py para crear el `User` (valida email único, passwords
       coinciden, hashea password, agrega `apellido`) + mail de bienvenida
       en email_service.py (`enviar_correo_bienvenida`) + link "Crear
-      cuenta" en `templates/login.html`. Commit: _pendiente_.
+      cuenta" en `templates/login.html`. Commit: _ver siguiente commit_.
 - [ ] T3 (S3,S5,S6,S11) — Ruta `GET/POST /olvide-password` en routes.py +
       `templates/olvide_password.html` + `enviar_correo_recuperacion` en
       email_service.py. Respuesta idéntica exista o no el email. Link

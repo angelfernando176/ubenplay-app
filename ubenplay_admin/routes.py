@@ -6,7 +6,8 @@ from werkzeug.utils import secure_filename
 from app import app
 from database import db
 from models import User, Palabra, Sustantivo, Oracion, PalabraOracion, CatTematica, upsert_oracion, DatosBatch
-from auth import authenticate, create_user
+from auth import authenticate, create_user, signup_user
+from email_service import enviar_correo_bienvenida
 from excel_import import import_excel, allowed_file, get_or_create_tematica
 from image_generator import generate_images_for_category, generate_all_images
 from progress import get_progress
@@ -36,6 +37,29 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
+
+@app.route('/crear-cuenta', methods=['GET', 'POST'])
+def crear_cuenta():
+    if request.method == 'POST':
+        email = request.form.get('email', '')
+        password = request.form.get('password', '')
+        password_confirm = request.form.get('password_confirm', '')
+        nombre = request.form.get('nombre', '')
+        apellido = request.form.get('apellido', '')
+
+        ok, error = signup_user(email, password, password_confirm, nombre, apellido)
+        if ok:
+            try:
+                enviar_correo_bienvenida(User.query.filter_by(username=email.strip().lower()).first())
+            except Exception:
+                pass  # no bloquea el alta si falla el envio (mismo patron que enviar_correo_codigo)
+            flash('Cuenta creada correctamente. Ya podés iniciar sesión.', 'success')
+            return redirect(url_for('login'))
+        flash(error or 'No se pudo crear la cuenta', 'error')
+        return render_template('crear_cuenta.html', email=email, nombre=nombre, apellido=apellido)
+
+    return render_template('crear_cuenta.html')
 
 
 # ─── DASHBOARD ───────────────────────────────────────

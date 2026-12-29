@@ -149,3 +149,34 @@ def authenticate(username, password):
         login_user(user)
         return True, None
     return False, "Usuario o contraseña incorrectos"
+
+
+def signup_user(email, password, password_confirm, nombre, apellido):
+    """Auto-registro desde /crear-cuenta (S1/S9/S10).
+
+    El email ingresado es tambien el 'username' de login (el formulario no
+    pide un username aparte). La unicidad del email se valida a nivel
+    aplicacion contra User.correo/username, igual que create_user() ya hace
+    con Usuario.correo para profesores (no hay UNIQUE a nivel de columna).
+    Devuelve (ok: bool, error: str|None).
+    """
+    email = (email or '').strip().lower()
+    nombre = (nombre or '').strip()
+    apellido = (apellido or '').strip()
+
+    if not email or '@' not in email:
+        return False, "Ingresa un correo electrónico válido"
+    if not nombre or not apellido:
+        return False, "Nombre y apellido son obligatorios"
+    if not password or len(password) < 8:
+        return False, "La contraseña debe tener al menos 8 caracteres"
+    if password != password_confirm:
+        return False, "Las contraseñas no coinciden"
+    if User.query.filter((User.username == email) | (User.correo == email)).first():
+        return False, "Ya existe una cuenta registrada con ese correo"
+
+    user = User(username=email, role='user', name=nombre, apellido=apellido, correo=email)
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+    return True, None
