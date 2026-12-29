@@ -76,11 +76,17 @@
         .tabs:has(#tab-vocab:checked) #panel-vocab,
         .tabs:has(#tab-oraciones:checked) #panel-oraciones,
         .tabs:has(#tab-sync:checked) #panel-sync { display: block; }
+        .admin-brand { display: flex; align-items: center; gap: 10px; }
+        .admin-brand img { width: 40px; height: 34px; object-fit: contain; }
+        .admin-brand strong { font-size: 1.3rem; font-weight: 800; color: white; }
     </style>
 </head>
 <body>
     <nav>
-        <strong>🦉 Ubenplay Admin</strong>
+        <span class="admin-brand">
+            <img src="{{ url_for('static', filename='login_assets/logo-elefante.svg') }}" alt="">
+            <strong>Ubenplay</strong>
+        </span>
         <div class="menu-dinamico">
             {% for menu in menu_tree %}
             <div class="menu-item">
