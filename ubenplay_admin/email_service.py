@@ -19,7 +19,13 @@ FUNC_AUTORIZAR = os.environ.get('LOPDP_FUNC', 'smart-api')
 
 
 def _smtp_config():
-    """Lee SMTP_* del .env (solo esas claves; no toca DATABASE_URL)."""
+    """Lee SMTP_* de variables de entorno del proceso (prioridad, igual que
+    DATABASE_URL en app.py) y usa el archivo .env local solo como fallback
+    para desarrollo (PaaS como DigitalOcean App Platform/Render/Heroku
+    inyectan env vars reales, no un archivo .env en el filesystem: leer
+    solo el archivo haria que produccion caiga siempre en los defaults
+    hardcodeados, con password vacio, y el envio de mail fallaria en
+    silencio)."""
     env = {}
     try:
         with open(os.path.join(_BASE, '.env')) as f:
@@ -31,6 +37,9 @@ def _smtp_config():
                         env[k] = v.strip()
     except FileNotFoundError:
         pass
+    for k in ('SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM'):
+        if os.environ.get(k):
+            env[k] = os.environ[k]
     return {
         'host': env.get('SMTP_HOST', 'smtp.gmail.com'),
         'port': int(env.get('SMTP_PORT', '587')),
