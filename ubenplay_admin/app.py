@@ -29,7 +29,7 @@ login_manager.login_message = 'Inicia sesión para acceder al panel.'
 
 # Importar modelos y rutas después de inicializar db
 from models import User, Palabra, Sustantivo
-from auth import init_auth, init_menu, ensure_id_rol_column
+from auth import init_auth, init_menu, ensure_id_rol_column, ensure_apellido_column
 from routes import *
 from routes_crud import *
 from routes_usuarios import *
@@ -39,6 +39,7 @@ from routes_usuarios_api import *
 with app.app_context():
     db.create_all()
     ensure_id_rol_column()
+    ensure_apellido_column()
     init_auth()
     init_menu()
 

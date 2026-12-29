@@ -12,6 +12,7 @@ class User(UserMixin, db.Model):
     password = db.Column(db.String(200))
     role = db.Column(db.String(20), default='user')
     name = db.Column(db.String(100))
+    apellido = db.Column(db.String(100))
     correo = db.Column(db.String(150))  # espejo en usuarios (persona)
     id_usuario = db.Column(db.Integer, db.ForeignKey('usuarios.id_usuario'))  # vínculo a la persona
     id_rol = db.Column(db.Integer, db.ForeignKey('rol.id_rol'))  # menú dinámico (ver Rol/ManageMenu/RolMenu)
@@ -295,3 +296,34 @@ class RolMenu(db.Model):
     __tablename__ = 'rol_menu'
     id_rol = db.Column(db.Integer, db.ForeignKey('rol.id_rol'), primary_key=True)
     id_menu = db.Column(db.Integer, db.ForeignKey('manage_menu.id'), primary_key=True)
+
+
+class PasswordResetCode(db.Model):
+    """Código de un solo uso para 'olvidé mi contraseña' del panel admin (User).
+
+    Distinto de Usuario.codigo_hash (estudiantes de la APK): este código
+    vive en su propia tabla porque un User puede pedir varios códigos y
+    queremos poder invalidar/expirar cada intento por separado sin perder
+    el historial. El código nunca se guarda en texto plano (mismo patrón
+    hash que Usuario.set_codigo/check_codigo).
+    """
+    __tablename__ = 'password_reset_codes'
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    codigo_hash = db.Column(db.String(255), nullable=False)
+    fecha_creacion = db.Column(db.DateTime, default=datetime.utcnow)
+    fecha_expiracion = db.Column(db.DateTime, nullable=False)
+    usado = db.Column(db.Boolean, default=False, nullable=False)
+
+    def set_codigo(self, codigo):
+        from werkzeug.security import generate_password_hash
+        self.codigo_hash = generate_password_hash(codigo)
+
+    def check_codigo(self, codigo):
+        from werkzeug.security import check_password_hash
+        return bool(self.codigo_hash) and check_password_hash(self.codigo_hash, codigo)
+
+    @property
+    def esta_vigente(self):
+        """True si no fue usado y todavía no expiró."""
+        return not self.usado and self.fecha_expiracion > datetime.utcnow()

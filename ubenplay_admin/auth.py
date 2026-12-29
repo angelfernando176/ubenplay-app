@@ -28,6 +28,20 @@ def ensure_id_rol_column():
         db.session.commit()
 
 
+def ensure_apellido_column():
+    """Agrega la columna 'apellido' a 'users' si falta (misma logica que
+    ensure_id_rol_column: la tabla ya existia antes de este cambio, asi que
+    db.create_all() no la altera). Debe correr ANTES de cualquier query
+    sobre User.
+    """
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    columnas = [c['name'] for c in inspector.get_columns('users')]
+    if 'apellido' not in columnas:
+        db.session.execute(text('ALTER TABLE users ADD COLUMN apellido VARCHAR(100)'))
+        db.session.commit()
+
+
 # Mapeo del campo legado User.role (string libre) al nuevo id_rol (FK a la
 # tabla rol). Se usa tanto para migrar usuarios existentes como al crear uno
 # nuevo. Roles sin mapeo (ej. 'user') quedan sin id_rol -> sin menu (fail-closed).
