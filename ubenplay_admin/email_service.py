@@ -175,6 +175,38 @@ def enviar_correo_codigo(usuario, codigo, token=None):
         _enviar([usuario.correo], 'Tu código de activación — HEPTASOFT', cuerpo, pdf)
 
 
+def enviar_correo_recuperacion(user, codigo):
+    """Correo con el codigo de recuperacion de contraseña del panel admin (User).
+
+    Mismo estilo visual que enviar_correo_codigo (codigo grande, sin PDF
+    porque esto no es LOPDP). `user` es un models.User.
+    """
+    nombre = user.name or ''
+    cuerpo = (
+        f'<p>Hola <b>{nombre}</b>,</p>'
+        f'<p>Recibimos un pedido para restablecer tu contraseña en <b>Ubenplay Admin</b>.</p>'
+        f'<p>Tu <b>código de recuperación</b> es:</p>'
+        f'<p style="font-size:28px;letter-spacing:6px;font-weight:bold;color:#58CC02">{codigo}</p>'
+        f'<p>Este código vence en 30 minutos. Si no pediste este cambio, podés ignorar este correo.</p>'
+    )
+    _enviar([user.correo], 'Recuperar contraseña — Ubenplay Admin', cuerpo)
+
+
+def enviar_correo_bienvenida(user):
+    """Correo de bienvenida al crear una cuenta en el panel admin (/crear-cuenta).
+
+    `user` es un models.User (no un models.Usuario): usa `name`/`correo`.
+    No lleva PDF ni token de autorizacion LOPDP (eso es solo para Usuario).
+    """
+    nombre = user.name or ''
+    cuerpo = (
+        f'<p>Hola <b>{nombre}</b>,</p>'
+        f'<p>Tu cuenta en <b>Ubenplay Admin</b> fue creada correctamente.</p>'
+        f'<p>Ya podés iniciar sesión con tu correo y la contraseña que elegiste.</p>'
+    )
+    _enviar([user.correo], 'Bienvenido a Ubenplay Admin', cuerpo)
+
+
 def enviar_correo_autorizacion(usuario, token=None):
     """Reenvío de la autorización LOPDP (sin código)."""
     if token is None:

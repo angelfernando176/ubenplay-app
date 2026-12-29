@@ -1,7 +1,23 @@
 """Autenticación y gestión de usuarios"""
+import random
+from datetime import datetime, timedelta
+
+import email_service
 from database import db
 from models import User
 from flask_login import login_user, logout_user, login_required, current_user
+
+_CODIGO_RECUPERACION_MINUTOS = 30
+
+
+def _generar_codigo_recuperacion():
+    """Codigo alfanumerico de 6 caracteres (sin 0/O ni 1/I), misma
+    convencion que routes_usuarios._generar_codigo (S11). Duplicado aca
+    (no importado) para evitar un import circular con routes_usuarios,
+    que importa `app`.
+    """
+    alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    return ''.join(random.choice(alfabeto) for _ in range(6))
 
 
 def init_auth():
@@ -25,6 +41,20 @@ def ensure_id_rol_column():
     columnas = [c['name'] for c in inspector.get_columns('users')]
     if 'id_rol' not in columnas:
         db.session.execute(text('ALTER TABLE users ADD COLUMN id_rol INTEGER'))
+        db.session.commit()
+
+
+def ensure_apellido_column():
+    """Agrega la columna 'apellido' a 'users' si falta (misma logica que
+    ensure_id_rol_column: la tabla ya existia antes de este cambio, asi que
+    db.create_all() no la altera). Debe correr ANTES de cualquier query
+    sobre User.
+    """
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    columnas = [c['name'] for c in inspector.get_columns('users')]
+    if 'apellido' not in columnas:
+        db.session.execute(text('ALTER TABLE users ADD COLUMN apellido VARCHAR(100)'))
         db.session.commit()
 
 
@@ -135,3 +165,95 @@ def authenticate(username, password):
         login_user(user)
         return True, None
     return False, "Usuario o contraseña incorrectos"
+
+
+def signup_user(email, password, password_confirm, nombre, apellido):
+    """Auto-registro desde /crear-cuenta (S1/S9/S10).
+
+    El email ingresado es tambien el 'username' de login (el formulario no
+    pide un username aparte). La unicidad del email se valida a nivel
+    aplicacion contra User.correo/username, igual que create_user() ya hace
+    con Usuario.correo para profesores (no hay UNIQUE a nivel de columna).
+    Devuelve (ok: bool, error: str|None).
+    """
+    email = (email or '').strip().lower()
+    nombre = (nombre or '').strip()
+    apellido = (apellido or '').strip()
+
+    if not email or '@' not in email:
+        return False, "Ingresa un correo electrónico válido"
+    if not nombre or not apellido:
+        return False, "Nombre y apellido son obligatorios"
+    if not password or len(password) < 8:
+        return False, "La contraseña debe tener al menos 8 caracteres"
+    if password != password_confirm:
+        return False, "Las contraseñas no coinciden"
+    if User.query.filter((User.username == email) | (User.correo == email)).first():
+        return False, "Ya existe una cuenta registrada con ese correo"
+
+    user = User(username=email, role='user', name=nombre, apellido=apellido, correo=email)
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+    return True, None
+
+
+def request_password_reset(email):
+    """Paso 1 de 'olvide mi contrasena' (S3): genera y envia un codigo si
+    el email corresponde a un User existente. Nunca revela si el email
+    existe o no: si no hay match, no hace nada y no lanza excepcion; el
+    llamador (la ruta) debe mostrar siempre el mismo mensaje.
+    """
+    from models import PasswordResetCode
+
+    email = (email or '').strip().lower()
+    if not email:
+        return
+
+    user = User.query.filter((User.username == email) | (User.correo == email)).first()
+    if not user:
+        return
+
+    codigo = _generar_codigo_recuperacion()
+    prc = PasswordResetCode(
+        user_id=user.id,
+        fecha_expiracion=datetime.utcnow() + timedelta(minutes=_CODIGO_RECUPERACION_MINUTOS),
+    )
+    prc.set_codigo(codigo)
+    db.session.add(prc)
+    db.session.commit()
+
+    try:
+        email_service.enviar_correo_recuperacion(user, codigo)
+    except Exception:
+        pass  # no revela nada al llamador; el codigo ya quedo persistido
+
+
+def reset_password(codigo, password, password_confirm):
+    """Paso 2 de 'olvide mi contrasena' (S4): valida el codigo (existe, no
+    usado, no vencido) y si es correcto actualiza el hash de password del
+    User y marca el codigo como usado. El mensaje de error es generico
+    ('codigo invalido o vencido') y no distingue codigo inexistente de
+    vencido o ya usado, para no dar pistas (mismo espiritu anti-enumeracion
+    que request_password_reset).
+    """
+    from models import PasswordResetCode
+
+    if not password or len(password) < 8:
+        return False, "La contraseña debe tener al menos 8 caracteres"
+    if password != password_confirm:
+        return False, "Las contraseñas no coinciden"
+
+    candidatos = PasswordResetCode.query.filter(
+        PasswordResetCode.usado.is_(False),
+        PasswordResetCode.fecha_expiracion > datetime.utcnow(),
+    ).all()
+    prc = next((c for c in candidatos if c.check_codigo(codigo)), None)
+    if prc is None:
+        return False, "Código inválido o vencido"
+
+    user = User.query.get(prc.user_id)
+    user.set_password(password)
+    prc.usado = True
+    db.session.commit()
+    return True, None
