@@ -57,19 +57,19 @@ tiempo de ejecucion a partir de tablas de roles/menu, sin fusionar la tabla
 ## Tasks
 
 - [x] T1 (S1,S2,S3) — Modelos `Rol`, `ManageMenu`, `RolMenu` en models.py +
-      `init_menu()` (seed idempotente) en auth.py. Commit: (pendiente).
+      `init_menu()` (seed idempotente) en auth.py. Commit: 4207e35.
 - [x] T2 (S7,S8) — `id_rol` agregado a `User` (models.py); migracion
       in-place via `ensure_id_rol_column()` (ALTER TABLE, corre ANTES de
       `init_auth()` porque el modelo ya declara la columna); admin
-      migrado a id_rol=1. Commit: (pendiente).
+      migrado a id_rol=1. Commit: 4207e35.
 - [x] T3 (S4,S5) — `menu.py::build_menu_tree(id_rol)` + context processor
       `inject_menu_tree` en app.py + nav dinamico con dropdown CSS
-      (hover) en templates/base.html. Commit: (pendiente).
+      (hover) en templates/base.html. Commit: 4207e35.
 - [x] T4 — Verificado con servidor real (cookie de sesion firmada real,
       no solo test client): nav del admin muestra Datos/Configuracion/
       Credenciales en orden con sus submenus; cada dropdown individual se
       ve bien (screenshot); las 7 rutas del menu responden 200 y estan
-      registradas en el url_map. Commit: (pendiente).
+      registradas en el url_map. Commit: 4207e35.
 
 ### Bug encontrado y corregido durante T4
 
