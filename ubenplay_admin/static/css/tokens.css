@@ -1,0 +1,35 @@
+/*
+ * Tokens de marca Ubenplay — fuente única de verdad para colores.
+ * Usado por templates/base.html (panel admin) y static/login_assets/styles.css
+ * (landing de /login). No redeclarar estas variables en otro lado: si un color
+ * de marca cambia, cambia acá.
+ */
+:root {
+  /* Verde de marca (acciones primarias / estado positivo) */
+  --brand-green: #415226;
+  --brand-green-deep: #283713;
+  --brand-green-soft: #e8ede1;
+
+  /* Info / azul grisaceo (acciones secundarias) */
+  --brand-info: #397f8b;
+  --brand-info-deep: #2c636c;
+  --brand-info-soft: #e3eef0;
+
+  /* Estados sin color propio en la paleta de marca (tonos armonizados) */
+  --brand-danger: #8a3b2e;
+  --brand-danger-soft: #f3e2de;
+  --brand-warning: #9c7a1f;
+  --brand-warning-soft: #f5ecd8;
+
+  /* Acento llamativo puntual (solo para elementos decorativos / CTA de la landing) */
+  --brand-accent: #63d000;
+  --brand-accent-soft: #e4f3bf;
+
+  /* Neutros y fondo */
+  --brand-cream: #fff9f2;
+  --brand-paper: #fffdf9;
+  --brand-ink: #1f2a1f;
+  --brand-muted: #6c6b63;
+  --brand-line: #eadfce;
+  --brand-shadow: 0 8px 22px rgba(62, 48, 29, .12);
+}

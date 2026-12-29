@@ -27,7 +27,7 @@
     </form>
 </div>
 
-<div class="card" style="background:#e3f2fd; border-left:4px solid #2196f3;">
+<div class="card card-soft-info">
     <h2>🔄 Sincronizar desde Supabase</h2>
     <p style="font-size:12px;color:#555;margin-top:4px">
        Supabase es la fuente de verdad. Este botón refleja los datos de Supabase en SQLite
@@ -58,7 +58,7 @@
 </div>
 
 {% if import_result %}
-<div class="card" style="background:#e8f5e9; border-left: 4px solid #4caf50;">
+<div class="card card-soft-success">
     <h3>{{ import_result.msg }}</h3>
     {% if import_result.errors %}
     <details><summary>🔍 Detalles ({{ import_result.errors|length }} errores)</summary>
@@ -98,7 +98,7 @@
       <ul style="margin-top:8px;padding-left:18px;font-size:13px;color:#666;max-height:220px;overflow:auto;">{% for d in summary.details %}<li>{{ d }}</li>{% endfor %}</ul>
     </details>
     {% endif %}
-    <button type="button" onclick="document.getElementById('import-summary-overlay').style.display='none'" style="width:100%;padding:11px;background:#4caf50;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;">Entendido</button>
+    <button type="button" class="btn btn-green" onclick="document.getElementById('import-summary-overlay').style.display='none'" style="width:100%;padding:11px;font-size:15px;">Entendido</button>
   </div>
 </div>
 {% endif %}

@@ -69,13 +69,13 @@
             <td>{{ u.correo }}</td>
             <td>{{ niveles.get(u.nivel_acceso, u.nivel_acceso) }}</td>
             <td>
-                <span style="color:{% if u.estado == 1 %}#58CC02{% else %}#999{% endif %}">
+                <span class="{% if u.estado == 1 %}text-success{% else %}text-muted{% endif %}">
                     {{ estados.get(u.estado, u.estado) }}
                 </span>
             </td>
             <td>{{ u.insistencias or 0 }}</td>
             <td>
-                <span style="color:{% if u.lopdp == 1 %}#58CC02{% else %}#FFB100{% endif %}">
+                <span class="{% if u.lopdp == 1 %}text-success{% else %}text-warning{% endif %}">
                     {{ lopdp_estados.get(u.lopdp, u.lopdp) }}
                 </span>
             </td>

@@ -68,7 +68,7 @@
                 </td>
                 <td>{{ w.palabra_es }}</td>
                 <td><strong>{{ w.palabra_de }}</strong></td>
-                <td style="color:#58CC02">{{ {1:'der',2:'die',3:'das',4:'die'}.get(w.id_tipo or 1, 'der') }}</td>
+                <td class="text-success">{{ {1:'der',2:'die',3:'das',4:'die'}.get(w.id_tipo or 1, 'der') }}</td>
                 <td>{{ w.sustantivo.plural if w.sustantivo else '-' }}</td>
                 <td><span class="badge">{{ {1:'A1',2:'A2',3:'B1',4:'B2'}.get(w.id_nivel or 1, 'A1') }}</span></td>
                 <td style="font-size:12px">{{ {1:'Familia',2:'Casa',3:'Comida',4:'Transporte',5:'Oficios',6:'Viajes',7:'Ciudad',99:'General'}.get(w.id_tematica or 99, '?') }}</td>

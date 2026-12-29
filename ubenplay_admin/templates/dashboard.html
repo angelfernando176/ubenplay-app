@@ -5,10 +5,10 @@
 
 <div class="stats-grid">
     <a href="/" class="stat-box" style="text-decoration:none"><div class="num">{{ stats.total_words }}</div><div class="label">Total palabras</div></a>
-    <a href="/?type=noun" class="stat-box" style="text-decoration:none;{% if wtype=='noun' %}border:2px solid #58CC02{% endif %}"><div class="num">{{ stats.nouns }}</div><div class="label">📝 Sustantivos</div></a>
-    <a href="/?type=verb" class="stat-box" style="text-decoration:none;{% if wtype=='verb' %}border:2px solid #58CC02{% endif %}"><div class="num">{{ stats.verbs }}</div><div class="label">🏃 Verbos</div></a>
-    <a href="/?type=adj" class="stat-box" style="text-decoration:none;{% if wtype=='adj' %}border:2px solid #58CC02{% endif %}"><div class="num">{{ stats.adjectives }}</div><div class="label">🎨 Adjetivos</div></a>
-    <a href="/?type=con" class="stat-box" style="text-decoration:none;{% if wtype=='con' %}border:2px solid #58CC02{% endif %}"><div class="num">{{ stats.connectors }}</div><div class="label">🔗 Conectores</div></a>
+    <a href="/?type=noun" class="stat-box{% if wtype=='noun' %} is-active{% endif %}" style="text-decoration:none"><div class="num">{{ stats.nouns }}</div><div class="label">📝 Sustantivos</div></a>
+    <a href="/?type=verb" class="stat-box{% if wtype=='verb' %} is-active{% endif %}" style="text-decoration:none"><div class="num">{{ stats.verbs }}</div><div class="label">🏃 Verbos</div></a>
+    <a href="/?type=adj" class="stat-box{% if wtype=='adj' %} is-active{% endif %}" style="text-decoration:none"><div class="num">{{ stats.adjectives }}</div><div class="label">🎨 Adjetivos</div></a>
+    <a href="/?type=con" class="stat-box{% if wtype=='con' %} is-active{% endif %}" style="text-decoration:none"><div class="num">{{ stats.connectors }}</div><div class="label">🔗 Conectores</div></a>
     <div class="stat-box"><div class="num">{{ stats.oraciones }}</div><div class="label">📖 Oraciones</div></div>
 </div>
 
@@ -19,7 +19,7 @@
     {% set pct = (count / max_count * 100)|round|int if count > 0 else 0 %}
     <div style="margin-bottom:8px">
         <strong>{{ level }}</strong>: {{ count }}
-        <div class="progress-bar"><div class="progress-fill" style="width:{{ pct }}%;background:{% if pct >= 60 %}#58CC02{% elif pct >= 30 %}#FF9600{% else %}#FF4B4B{% endif %}"></div></div>
+        <div class="progress-bar"><div class="progress-fill {% if pct >= 60 %}is-success{% elif pct >= 30 %}is-warning{% else %}is-danger{% endif %}" style="width:{{ pct }}%"></div></div>
     </div>
     {% endfor %}
 </div>
