@@ -63,12 +63,12 @@ el comportamiento del flujo de auth de Eco pero adaptado a esta stack
       auth.py para crear el `User` (valida email único, passwords
       coinciden, hashea password, agrega `apellido`) + mail de bienvenida
       en email_service.py (`enviar_correo_bienvenida`) + link "Crear
-      cuenta" en `templates/login.html`. Commit: _ver siguiente commit_.
-- [ ] T3 (S3,S5,S6,S11) — Ruta `GET/POST /olvide-password` en routes.py +
+      cuenta" en `templates/login.html`. Commit: 4adec02.
+- [x] T3 (S3,S5,S6,S11) — Ruta `GET/POST /olvide-password` en routes.py +
       `templates/olvide_password.html` + `enviar_correo_recuperacion` en
       email_service.py. Respuesta idéntica exista o no el email. Link
-      "Olvidé mi contraseña" en `templates/login.html`. Commit:
-      _pendiente_.
+      "Olvidé mi contraseña" en `templates/login.html`. Commit: _ver
+      siguiente commit_.
 - [ ] T4 (S4,S5,S6,S11) — Ruta `GET/POST /restablecer-password` en
       routes.py + `templates/restablecer_password.html`: valida código
       (existe, no usado, no expirado), confirma password nueva, actualiza

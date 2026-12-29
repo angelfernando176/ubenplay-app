@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from app import app
 from database import db
 from models import User, Palabra, Sustantivo, Oracion, PalabraOracion, CatTematica, upsert_oracion, DatosBatch
-from auth import authenticate, create_user, signup_user
+from auth import authenticate, create_user, signup_user, request_password_reset
 from email_service import enviar_correo_bienvenida
 from excel_import import import_excel, allowed_file, get_or_create_tematica
 from image_generator import generate_images_for_category, generate_all_images
@@ -60,6 +60,20 @@ def crear_cuenta():
         return render_template('crear_cuenta.html', email=email, nombre=nombre, apellido=apellido)
 
     return render_template('crear_cuenta.html')
+
+
+@app.route('/olvide-password', methods=['GET', 'POST'])
+def olvide_password():
+    if request.method == 'POST':
+        email = request.form.get('email', '')
+        request_password_reset(email)
+        # Mensaje identico exista o no el email (S3): no filtrar registros.
+        return render_template(
+            'olvide_password.html',
+            enviado=True,
+            mensaje='Si el correo está registrado, te enviamos un código de recuperación.',
+        )
+    return render_template('olvide_password.html')
 
 
 # ─── DASHBOARD ───────────────────────────────────────
