@@ -14,6 +14,7 @@ class User(UserMixin, db.Model):
     name = db.Column(db.String(100))
     correo = db.Column(db.String(150))  # espejo en usuarios (persona)
     id_usuario = db.Column(db.Integer, db.ForeignKey('usuarios.id_usuario'))  # vínculo a la persona
+    id_rol = db.Column(db.Integer, db.ForeignKey('rol.id_rol'))  # menú dinámico (ver Rol/ManageMenu/RolMenu)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def set_password(self, pw):
@@ -269,3 +270,28 @@ class LeccionPalabra(db.Model):
     fecha_registro = db.Column(db.DateTime, default=datetime.utcnow)
     estado = db.Column(db.Integer, default=1)
     id_datos_batch = db.Column(db.Integer, db.ForeignKey('datos_batch.id_datos_batch'))
+
+
+class Rol(db.Model):
+    """Catalogo de roles del panel admin (controla que menu ve cada User)."""
+    __tablename__ = 'rol'
+    id_rol = db.Column(db.Integer, primary_key=True)
+    nombre_rol = db.Column(db.String(50), nullable=False)
+
+
+class ManageMenu(db.Model):
+    """Item de menu/submenu del panel admin. nivel=1 es menu padre (codigo_padre
+    null), nivel=2 es submenu (codigo_padre apunta al id del menu padre)."""
+    __tablename__ = 'manage_menu'
+    id = db.Column(db.Integer, primary_key=True)
+    texto_menu = db.Column(db.String(100), nullable=False)
+    descripcion = db.Column(db.String(255))
+    codigo_padre = db.Column(db.Integer, db.ForeignKey('manage_menu.id'))
+    nivel = db.Column(db.Integer, nullable=False, default=1)
+
+
+class RolMenu(db.Model):
+    """Asociacion rol <-> item de menu visible para ese rol."""
+    __tablename__ = 'rol_menu'
+    id_rol = db.Column(db.Integer, db.ForeignKey('rol.id_rol'), primary_key=True)
+    id_menu = db.Column(db.Integer, db.ForeignKey('manage_menu.id'), primary_key=True)

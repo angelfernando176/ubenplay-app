@@ -14,6 +14,79 @@ def init_auth():
         print("[OK] Usuario root creado: admin / admin123")
 
 
+def ensure_id_rol_column():
+    """Agrega la columna id_rol a 'users' si falta. Debe correr ANTES de
+    cualquier query sobre User (incluido init_auth): la tabla 'users' ya
+    existia antes de este cambio, asi que db.create_all() no la altera, y
+    el modelo SQLAlchemy ya declara id_rol en el SELECT * implicito.
+    """
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    columnas = [c['name'] for c in inspector.get_columns('users')]
+    if 'id_rol' not in columnas:
+        db.session.execute(text('ALTER TABLE users ADD COLUMN id_rol INTEGER'))
+        db.session.commit()
+
+
+# Mapeo del campo legado User.role (string libre) al nuevo id_rol (FK a la
+# tabla rol). Se usa tanto para migrar usuarios existentes como al crear uno
+# nuevo. Roles sin mapeo (ej. 'user') quedan sin id_rol -> sin menu (fail-closed).
+_ROLE_TO_ID_ROL = {'root': 1, 'profesor': 3}
+
+
+def init_menu():
+    """Crea el catalogo de roles y el arbol de menu si no existen (idempotente).
+    Migra el admin y los profesores existentes a su id_rol correspondiente.
+    Debe llamarse DESPUES de init_auth() (necesita que el admin ya exista) y
+    DESPUES de ensure_id_rol_column().
+    """
+    from models import Rol, ManageMenu, RolMenu, User
+
+    if not Rol.query.first():
+        db.session.add_all([
+            Rol(id_rol=1, nombre_rol='Administrador'),
+            Rol(id_rol=2, nombre_rol='coordinador'),
+            Rol(id_rol=3, nombre_rol='Profesor'),
+            Rol(id_rol=4, nombre_rol='Estidiante'),
+        ])
+        db.session.commit()
+
+    if not ManageMenu.query.first():
+        items = [
+            (1, 'Datos', None, None, 1),
+            (2, 'Configuración', None, None, 1),
+            (3, 'Credenciales', None, None, 1),
+            (4, 'Importar', 'Importar información para el funcionamiento de app', 1, 2),
+            (5, 'Palabras', 'Interfaz de consulta: palabras', 1, 2),
+            (6, 'Oraciones', 'Interfaz de consulta: oraciones', 1, 2),
+            (7, 'Activar Lecciones', 'Interfaz para activar las lecciones', 2, 2),
+            (8, 'Dashboard', 'Estadísticas de información cargada', 2, 2),
+            (9, 'Usuarios', 'Crear usuarios', 3, 2),
+            (10, 'Estudiantes', 'Gestión de información de usuarios', 3, 2),
+        ]
+        for id_, texto, desc, padre, nivel in items:
+            db.session.add(ManageMenu(id=id_, texto_menu=texto, descripcion=desc,
+                                       codigo_padre=padre, nivel=nivel))
+        db.session.commit()
+
+    if not RolMenu.query.first():
+        # Administrador: todo el menu.
+        filas = [RolMenu(id_rol=1, id_menu=i) for i in range(1, 11)]
+        # Profesor: mismo menu que ve hoy un no-root (todo salvo Usuarios/Estudiantes,
+        # que hoy estan detras de `current_user.is_root`). Evita que migrar a menu
+        # dinamico le quite acceso a profesores que ya usan el panel.
+        filas += [RolMenu(id_rol=3, id_menu=i) for i in (1, 2, 4, 5, 6, 7, 8)]
+        db.session.add_all(filas)
+        db.session.commit()
+
+    # Migrar cualquier usuario existente (admin incluido) que todavia no
+    # tenga id_rol, usando su 'role' string legado.
+    for u in User.query.filter_by(id_rol=None).all():
+        if u.role in _ROLE_TO_ID_ROL:
+            u.id_rol = _ROLE_TO_ID_ROL[u.role]
+    db.session.commit()
+
+
 def create_user(username, password, role='profesor', name='', correo=''):
     """Crear nuevo usuario. Si es profesor, crea también el espejo en 'usuarios' (persona)."""
     from models import User, Usuario
@@ -38,7 +111,8 @@ def create_user(username, password, role='profesor', name='', correo=''):
         usuario_id = persona.id_usuario
 
     user = User(username=username, role=role, name=name,
-                correo=correo or None, id_usuario=usuario_id)
+                correo=correo or None, id_usuario=usuario_id,
+                id_rol=_ROLE_TO_ID_ROL.get(role))
     user.set_password(password)
     db.session.add(user)
     db.session.commit()

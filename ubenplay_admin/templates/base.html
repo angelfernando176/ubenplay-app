@@ -55,19 +55,31 @@
         .card-soft-success { background: var(--brand-green-soft); border-left: 4px solid var(--brand-green); }
         .card-soft-info { background: var(--brand-info-soft); border-left: 4px solid var(--brand-info); }
         .chip-info { display: inline-block; margin: 2px; padding: 2px 6px; background: var(--brand-info-soft); border-radius: 4px; }
+        /* Menu dinamico (manage_menu/rol_menu): dropdown por hover, sin JS */
+        .menu-dinamico { display: flex; align-items: center; }
+        .menu-item { position: relative; margin-left: 16px; }
+        .menu-item > .menu-label { color: white; font-weight: 600; cursor: pointer; padding: 4px 0; display: inline-block; }
+        .menu-item .submenu { display: none; position: absolute; top: 100%; left: 0; background: var(--brand-paper); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 6px 0; min-width: 180px; z-index: 20; }
+        .menu-item:hover .submenu { display: block; }
+        .menu-item .submenu a { display: block; color: var(--brand-ink); margin: 0; padding: 8px 16px; font-weight: 500; text-decoration: none; }
+        .menu-item .submenu a:hover { background: var(--brand-green-soft); text-decoration: none; }
     </style>
 </head>
 <body>
     <nav>
         <strong>🦉 Ubenplay Admin</strong>
-        <div>
-            <a href="/">Dashboard</a>
-            <a href="/import">Importar</a>
-            <a href="/words">Palabras</a>
-            <a href="/oraciones">Oraciones</a>
-            <a href="/activar-lecciones">Activar lecciones</a>
-            {% if current_user.is_root %}<a href="/users">Usuarios</a><a href="/usuarios">Estudiantes</a>{% endif %}
-            <a href="/export_db">⬇ Descargar BD</a>
+        <div class="menu-dinamico">
+            {% for menu in menu_tree %}
+            <div class="menu-item">
+                <span class="menu-label">{{ menu.texto }} ▾</span>
+                <div class="submenu">
+                    {% for hijo in menu.hijos %}
+                    <a href="{{ hijo.url }}" title="{{ hijo.descripcion }}">{{ hijo.texto }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            <a href="/export_db" style="margin-left:16px">⬇ Descargar BD</a>
             <span style="margin-left:12px;opacity:0.8">{{ current_user.username }} ({{ current_user.role }})</span>
             <a href="/logout">Salir</a>
         </div>
