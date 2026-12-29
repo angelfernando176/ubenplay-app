@@ -3,84 +3,103 @@
 {% block content %}
 <h1>📥 Importar</h1>
 
-<div class="card">
-    <h2>📝 Vocabulario (Sustantivos / Verbos)</h2>
-    <form method="POST" enctype="multipart/form-data">
-        <label>Tipo:</label>
-        <select name="word_type" required>
-            <option value="noun">📝 Sustantivos</option>
-            <option value="verb">🏃 Verbos</option>
-            <option value="adjective">🎨 Adjetivos</option>
-            <option value="connector">🔗 Conectores</option>
-        </select>
-        <label>Categoría (tabla cat_tematica):</label>
-        <select name="category_id">
-            <option value="">-- Auto: join con columna "tematica" del Excel --</option>
-            {% for cat in categories %}
-            <option value="{{ cat.id_tematica }}">{{ cat.nombre_tematica }}</option>
-            {% endfor %}
-        </select>
-        <input type="text" name="new_category" placeholder="O nueva categoría (se crea en cat_tematica)..." style="margin-top:4px;width:100%">
-        <label>Archivo Excel (.xlsx):</label>
-        <input type="file" name="file" accept=".xlsx,.xls" required>
-        <button type="submit" class="btn btn-green" style="margin-top:12px;width:100%">🚀 Importar vocabulario</button>
-    </form>
-</div>
+<div class="tabs" id="import-tabs">
+    <input type="radio" name="import-tab" id="tab-vocab" class="tab-radio" checked>
+    <input type="radio" name="import-tab" id="tab-oraciones" class="tab-radio">
+    <input type="radio" name="import-tab" id="tab-sync" class="tab-radio">
 
-<div class="card card-soft-info">
-    <h2>🔄 Sincronizar desde Supabase</h2>
-    <p style="font-size:12px;color:#555;margin-top:4px">
-       Supabase es la fuente de verdad. Este botón refleja los datos de Supabase en SQLite
-       (palabras, sustantivos, verbos, oraciones y temáticas).
-    </p>
-    <form method="POST" action="/pull-supabase" style="margin-top:8px">
-        <button type="submit" class="btn btn-blue" style="width:100%">⬇️ Sincronizar desde Supabase → SQLite</button>
-    </form>
-</div>
+    <div class="tab-labels">
+        <label for="tab-vocab">📝 Vocabulario</label>
+        <label for="tab-oraciones">📖 Oraciones</label>
+        <label for="tab-sync">🔄 Sincronización</label>
+    </div>
 
-<div class="card">
-    <h2>📖 Oraciones (carga batch)</h2>
-    <form method="POST" action="/import-sentences" enctype="multipart/form-data">
-        <label>Archivo Excel (.xlsx):</label>
-        <input type="file" name="file" accept=".xlsx,.xls" required>
-        <button type="submit" class="btn btn-blue" style="margin-top:12px;width:100%">📖 Importar oraciones</button>
-    </form>
-    <p style="font-size:11px;color:#666;margin-top:6px">
-       Columnas: palabra_espaniol, palabra_aleman, Nivel, tematica, categoria,<br>
-       oracion_pregunta1, traduccion_pregunta1, oracion_pregunta2, traduccion_pregunta2,<br>
-       oracion_negacion1, traduccion_negacion1, oracion_negacion2, traduccion_negacion2,<br>
-       oracion_afirmativa1, traduccion_afirmativa1, oracion_afirmativa2, traduccion_afirmativa2,<br>
-       oracion_afirmativa3, traduccion_afirmativa3
-    </p>
-    <form method="POST" action="/sync-oraciones" style="margin-top:12px">
-        <button type="submit" class="btn btn-blue" style="width:100%">🔄 Sincronizar oraciones a Supabase</button>
-    </form>
-</div>
+    <div class="tab-panel" id="panel-vocab">
+        <div class="card">
+            <h2>📝 Vocabulario (Sustantivos / Verbos)</h2>
+            <p style="font-size:12px;color:#777;margin-bottom:8px">Carga un Excel con palabras nuevas. Elegí el tipo y, si corresponde, la categoría antes de subir el archivo.</p>
+            <form method="POST" enctype="multipart/form-data" data-tab="tab-vocab">
+                <label>Tipo:</label>
+                <select name="word_type" required>
+                    <option value="noun">📝 Sustantivos</option>
+                    <option value="verb">🏃 Verbos</option>
+                    <option value="adjective">🎨 Adjetivos</option>
+                    <option value="connector">🔗 Conectores</option>
+                </select>
+                <label>Categoría (tabla cat_tematica):</label>
+                <select name="category_id">
+                    <option value="">-- Auto: join con columna "tematica" del Excel --</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id_tematica }}">{{ cat.nombre_tematica }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="new_category" placeholder="O nueva categoría (se crea en cat_tematica)..." style="margin-top:4px;width:100%">
+                <label>Archivo Excel (.xlsx):</label>
+                <input type="file" name="file" accept=".xlsx,.xls" required>
+                <button type="submit" class="btn btn-green" style="margin-top:12px;width:100%">🚀 Importar vocabulario</button>
+            </form>
+        </div>
 
-{% if import_result %}
-<div class="card card-soft-success">
-    <h3>{{ import_result.msg }}</h3>
-    {% if import_result.errors %}
-    <details><summary>🔍 Detalles ({{ import_result.errors|length }} errores)</summary>
-    <ul>{% for e in import_result.errors %}<li>{{ e }}</li>{% endfor %}</ul>
-    </details>
-    {% endif %}
-</div>
-{% endif %}
+        <div class="card">
+            <h2>📋 Formato del Excel</h2>
+            <table>
+                <tr><th>Col</th><th>Sustantivos</th><th>Verbos</th></tr>
+                <tr><td>A</td><td>español</td><td>español</td></tr>
+                <tr><td>B</td><td>artículo (der/die/das)</td><td>infinitivo</td></tr>
+                <tr><td>C</td><td>alemán</td><td>alemán</td></tr>
+                <tr><td>D</td><td>plural</td><td>-</td></tr>
+                <tr><td>E</td><td>nivel (A1/A2/B1/B2)</td><td>nivel</td></tr>
+                <tr><td>F</td><td>categoría/tematica</td><td>categoría</td></tr>
+                <tr><td>G</td><td>oracion_ejemplo</td><td>-</td></tr>
+                <tr><td>H</td><td>definicion</td><td>-</td></tr>
+            </table>
+        </div>
+    </div>
 
-<div class="card">
-    <h2>📋 Formato del Excel</h2>
-    <table>
-        <tr><th>Col</th><th>Sustantivos</th><th>Verbos</th></tr>
-        <tr><td>A</td><td>español</td><td>español</td></tr>
-        <tr><td>B</td><td>artículo (der/die/das)</td><td>infinitivo</td></tr>
-        <tr><td>C</td><td>alemán</td><td>alemán</td></tr>
-        <tr><td>D</td><td>plural</td><td>-</td></tr>
-        <tr><td>E</td><td>nivel (A1/A2/B1/B2)</td><td>nivel</td></tr>
-        <tr><td>F</td><td>categoría/tematica</td><td>categoría</td></tr>
-        <tr><td>G</td><td>oracion_ejemplo</td><td>-</td></tr>
-        <tr><td>H</td><td>definicion</td><td>-</td></tr>
-    </table>
+    <div class="tab-panel" id="panel-oraciones">
+        <div class="card">
+            <h2>📖 Oraciones (carga batch)</h2>
+            <p style="font-size:12px;color:#777;margin-bottom:8px">Carga un Excel con las oraciones de ejemplo de cada palabra (preguntas, negaciones y afirmativas).</p>
+            <form method="POST" action="/import-sentences" enctype="multipart/form-data" data-tab="tab-oraciones">
+                <label>Archivo Excel (.xlsx):</label>
+                <input type="file" name="file" accept=".xlsx,.xls" required>
+                <button type="submit" class="btn btn-blue" style="margin-top:12px;width:100%">📖 Importar oraciones</button>
+            </form>
+            <details style="margin-top:10px">
+                <summary style="cursor:pointer;font-weight:600;color:#555;font-size:12px">🔍 Columnas esperadas en el Excel</summary>
+                <p style="font-size:11px;color:#666;margin-top:6px">
+                   palabra_espaniol, palabra_aleman, Nivel, tematica, categoria,<br>
+                   oracion_pregunta1, traduccion_pregunta1, oracion_pregunta2, traduccion_pregunta2,<br>
+                   oracion_negacion1, traduccion_negacion1, oracion_negacion2, traduccion_negacion2,<br>
+                   oracion_afirmativa1, traduccion_afirmativa1, oracion_afirmativa2, traduccion_afirmativa2,<br>
+                   oracion_afirmativa3, traduccion_afirmativa3
+                </p>
+            </details>
+        </div>
+    </div>
+
+    <div class="tab-panel" id="panel-sync">
+        <div class="card card-soft-info">
+            <h2>⬇️ Supabase → SQLite</h2>
+            <p style="font-size:12px;color:#555;margin-top:4px">
+               Supabase es la fuente de verdad. Este botón refleja los datos de Supabase en SQLite
+               (palabras, sustantivos, verbos, oraciones y temáticas).
+            </p>
+            <form method="POST" action="/pull-supabase" style="margin-top:8px" data-tab="tab-sync">
+                <button type="submit" class="btn btn-blue" style="width:100%">⬇️ Sincronizar desde Supabase → SQLite</button>
+            </form>
+        </div>
+
+        <div class="card card-soft-success">
+            <h2>⬆️ Oraciones → Supabase</h2>
+            <p style="font-size:12px;color:#555;margin-top:4px">
+               Envía a Supabase las oraciones cargadas localmente, para que queden disponibles en la app.
+            </p>
+            <form method="POST" action="/sync-oraciones" style="margin-top:8px" data-tab="tab-sync">
+                <button type="submit" class="btn btn-green" style="width:100%">🔄 Sincronizar oraciones a Supabase</button>
+            </form>
+        </div>
+    </div>
 </div>
 
 {% if summary %}
@@ -102,4 +121,27 @@
   </div>
 </div>
 {% endif %}
+
+<script>
+// Recuerda la pestaña activa entre recargas (p.ej. tras enviar un formulario
+// y volver con el resumen), sin tocar el backend.
+(function () {
+    var KEY = 'import-active-tab';
+    var saved = sessionStorage.getItem(KEY);
+    if (saved) {
+        var radio = document.getElementById(saved);
+        if (radio) radio.checked = true;
+    }
+    document.querySelectorAll('#import-tabs form[data-tab]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            sessionStorage.setItem(KEY, form.getAttribute('data-tab'));
+        });
+    });
+    document.querySelectorAll('#import-tabs .tab-labels label').forEach(function (label) {
+        label.addEventListener('click', function () {
+            sessionStorage.setItem(KEY, label.getAttribute('for'));
+        });
+    });
+})();
+</script>
 {% endblock %}
