@@ -29,7 +29,7 @@ login_manager.login_message = 'Inicia sesión para acceder al panel.'
 
 # Importar modelos y rutas después de inicializar db
 from models import User, Palabra, Sustantivo
-from auth import init_auth
+from auth import init_auth, init_menu, ensure_id_rol_column
 from routes import *
 from routes_crud import *
 from routes_usuarios import *
@@ -38,11 +38,23 @@ from routes_usuarios_api import *
 # Crear tablas y usuario root por defecto
 with app.app_context():
     db.create_all()
+    ensure_id_rol_column()
     init_auth()
+    init_menu()
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
+
+@app.context_processor
+def inject_menu_tree():
+    """Arbol de menu dinamico (manage_menu/rol_menu) disponible en todos los
+    templates como `menu_tree`, segun el id_rol del usuario logueado."""
+    from flask_login import current_user
+    from menu import build_menu_tree
+    if current_user.is_authenticated:
+        return {'menu_tree': build_menu_tree(current_user.id_rol)}
+    return {'menu_tree': []}
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 9999))
