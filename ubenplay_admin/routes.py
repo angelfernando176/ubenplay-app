@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from app import app
 from database import db
 from models import User, Palabra, Sustantivo, Oracion, PalabraOracion, CatTematica, upsert_oracion, DatosBatch
-from auth import authenticate, create_user, signup_user, request_password_reset
+from auth import authenticate, create_user, signup_user, request_password_reset, reset_password
 from email_service import enviar_correo_bienvenida
 from excel_import import import_excel, allowed_file, get_or_create_tematica
 from image_generator import generate_images_for_category, generate_all_images
@@ -74,6 +74,23 @@ def olvide_password():
             mensaje='Si el correo está registrado, te enviamos un código de recuperación.',
         )
     return render_template('olvide_password.html')
+
+
+@app.route('/restablecer-password', methods=['GET', 'POST'])
+def restablecer_password():
+    if request.method == 'POST':
+        codigo = request.form.get('codigo', '')
+        password = request.form.get('password', '')
+        password_confirm = request.form.get('password_confirm', '')
+
+        ok, error = reset_password(codigo, password, password_confirm)
+        if ok:
+            flash('Contraseña actualizada correctamente. Ya podés iniciar sesión.', 'success')
+            return redirect(url_for('login'))
+        flash(error or 'No se pudo restablecer la contraseña', 'error')
+        return render_template('restablecer_password.html', codigo=codigo)
+
+    return render_template('restablecer_password.html', codigo=request.args.get('codigo', ''))
 
 
 # ─── DASHBOARD ───────────────────────────────────────

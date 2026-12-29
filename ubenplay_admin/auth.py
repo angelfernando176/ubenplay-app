@@ -227,3 +227,33 @@ def request_password_reset(email):
         email_service.enviar_correo_recuperacion(user, codigo)
     except Exception:
         pass  # no revela nada al llamador; el codigo ya quedo persistido
+
+
+def reset_password(codigo, password, password_confirm):
+    """Paso 2 de 'olvide mi contrasena' (S4): valida el codigo (existe, no
+    usado, no vencido) y si es correcto actualiza el hash de password del
+    User y marca el codigo como usado. El mensaje de error es generico
+    ('codigo invalido o vencido') y no distingue codigo inexistente de
+    vencido o ya usado, para no dar pistas (mismo espiritu anti-enumeracion
+    que request_password_reset).
+    """
+    from models import PasswordResetCode
+
+    if not password or len(password) < 8:
+        return False, "La contraseña debe tener al menos 8 caracteres"
+    if password != password_confirm:
+        return False, "Las contraseñas no coinciden"
+
+    candidatos = PasswordResetCode.query.filter(
+        PasswordResetCode.usado.is_(False),
+        PasswordResetCode.fecha_expiracion > datetime.utcnow(),
+    ).all()
+    prc = next((c for c in candidatos if c.check_codigo(codigo)), None)
+    if prc is None:
+        return False, "Código inválido o vencido"
+
+    user = User.query.get(prc.user_id)
+    user.set_password(password)
+    prc.usado = True
+    db.session.commit()
+    return True, None
