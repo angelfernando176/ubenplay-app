@@ -71,8 +71,7 @@ el comportamiento del flujo de auth de Eco pero adaptado a esta stack
 - [x] T4 (S4,S5,S6,S11) — Ruta `GET/POST /restablecer-password` en
       routes.py + `templates/restablecer_password.html`: valida código
       (existe, no usado, no expirado), confirma password nueva, actualiza
-      hash del `User`, marca código usado. Commit: _ver siguiente
-      commit_.
+      hash del `User`, marca código usado. Commit: 5e2129c.
 
 ## Log
 
