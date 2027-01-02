@@ -1,7 +1,11 @@
 """Envío de correos (SMTP Gmail) — código de activación y autorización LOPDP."""
+import json
 import os
 import secrets
 import smtplib
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
@@ -129,6 +133,89 @@ def generar_pdf_autorizacion(usuario):
     return buf.getvalue()
 
 
+def _email_provider():
+    """'smtp' (default, sin cambios) o 'zoho_api' — opt-in explícito via env
+    var. Solo afecta enviar_correo_recuperacion (Olvidé mi contraseña);
+    enviar_correo_codigo/enviar_correo_autorizacion/enviar_correo_bienvenida
+    siguen usando _enviar() (SMTP) sin cambios."""
+    return os.environ.get('EMAIL_PROVIDER', 'smtp').strip().lower()
+
+
+def _zoho_config():
+    """Mismas credenciales/variables que C:/data/data/exxasoft/server (zoho.js
+    + setup-zoho.js): una app OAuth2 'Self Client' de api-console.zoho.com
+    sobre la cuenta administracion@exxasoft.com. No requiere SMTP/IMAP
+    habilitado (son vias de acceso distintas en Zoho)."""
+    requeridas = ('ZOHO_CLIENT_ID', 'ZOHO_CLIENT_SECRET', 'ZOHO_REFRESH_TOKEN', 'ZOHO_ACCOUNT_ID')
+    faltantes = [k for k in requeridas if not os.environ.get(k)]
+    if faltantes:
+        raise RuntimeError('Falta configurar ' + ', '.join(faltantes) + ' en el servidor.')
+    return {
+        'client_id': os.environ['ZOHO_CLIENT_ID'],
+        'client_secret': os.environ['ZOHO_CLIENT_SECRET'],
+        'refresh_token': os.environ['ZOHO_REFRESH_TOKEN'],
+        'account_id': os.environ['ZOHO_ACCOUNT_ID'],
+        'accounts_domain': os.environ.get('ZOHO_ACCOUNTS_DOMAIN', 'https://accounts.zoho.com').rstrip('/'),
+        'mail_domain': os.environ.get('ZOHO_MAIL_DOMAIN', 'https://mail.zoho.com').rstrip('/'),
+        'from': os.environ.get('MAIL_FROM') or _smtp_config()['from'],
+    }
+
+
+def _zoho_access_token(cfg):
+    """Renueva el access token con el refresh token (dura 1 hora), igual
+    que ZohoMail.renewToken() en zoho.js. Sin cache entre llamadas: este
+    camino solo se usa en 'Olvidé mi contraseña', no es un camino caliente."""
+    params = urllib.parse.urlencode({
+        'refresh_token': cfg['refresh_token'],
+        'client_id': cfg['client_id'],
+        'client_secret': cfg['client_secret'],
+        'grant_type': 'refresh_token',
+    })
+    req = urllib.request.Request(f"{cfg['accounts_domain']}/oauth/v2/token?{params}", method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        cuerpo = e.read().decode('utf-8', errors='replace') if e.fp else ''
+        raise RuntimeError(f'No se pudo renovar el token de Zoho ({e.code}). {cuerpo}'.strip()) from e
+    # Zoho responde 200 incluso con credenciales invalidas; el error viene en "error" (ver zoho.js).
+    token = data.get('access_token')
+    if not token:
+        raise RuntimeError('No se pudo renovar el token de Zoho: ' + json.dumps(data))
+    return token
+
+
+def _enviar_via_zoho_api(destinatarios, asunto, html):
+    """Envía un correo vía la API REST de Zoho Mail (OAuth2), mismo patron
+    que la clase ZohoMail de exxasoft/server/zoho.js — no usa SMTP/IMAP, por
+    eso no depende de que el plan de Zoho tenga habilitado el protocolo de
+    clientes de correo externos (lo que rompia el envio via _smtp_config())."""
+    cfg = _zoho_config()
+    token = _zoho_access_token(cfg)
+    payload = json.dumps({
+        'fromAddress': cfg['from'],
+        'toAddress': ','.join(destinatarios),
+        'subject': asunto,
+        'content': html,
+        'mailFormat': 'html',
+    }).encode('utf-8')
+    req = urllib.request.Request(
+        f"{cfg['mail_domain']}/api/accounts/{cfg['account_id']}/messages",
+        data=payload,
+        headers={
+            'Authorization': f'Zoho-oauthtoken {token}',
+            'Content-Type': 'application/json',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15):
+            pass
+    except urllib.error.HTTPError as e:
+        cuerpo = e.read().decode('utf-8', errors='replace') if e.fp else ''
+        raise RuntimeError(f'Zoho rechazó el envío ({e.code}). {cuerpo}'.strip()) from e
+
+
 def _enviar(destinatarios, asunto, html, pdf_bytes=None, pdf_nombre='Autorizacion_Datos_Personales.pdf'):
     cfg = _smtp_config()
     msg = MIMEMultipart('mixed')
@@ -198,7 +285,11 @@ def enviar_correo_recuperacion(user, codigo):
         f'<p style="font-size:28px;letter-spacing:6px;font-weight:bold;color:#58CC02">{codigo}</p>'
         f'<p>Este código vence en 30 minutos. Si no pediste este cambio, podés ignorar este correo.</p>'
     )
-    _enviar([user.correo], 'Recuperar contraseña — Ubenplay Admin', cuerpo)
+    asunto = 'Recuperar contraseña — Ubenplay Admin'
+    if _email_provider() == 'zoho_api':
+        _enviar_via_zoho_api([user.correo], asunto, cuerpo)
+    else:
+        _enviar([user.correo], asunto, cuerpo)
 
 
 def enviar_correo_bienvenida(user):
